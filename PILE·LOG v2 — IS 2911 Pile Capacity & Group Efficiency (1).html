@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PILE·LOG v2 — Pile Capacity &amp; Group Efficiency (IS 2911)</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#1e40af">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" crossorigin="anonymous"></script>
+<style>
+:root{
+  --bg:#f3f4f6; --card:#ffffff; --card2:#f9fafb; --bd:#e5e7eb; --bd2:#d1d5db;
+  --text:#111827; --muted:#6b7280; --pri:#1e40af; --pri-soft:#e0e7ff; --pri-text:#ffffff;
+  --err:#b91c1c; --err-bg:#fef2f2; --warn:#92400e; --warn-bg:#fffbeb; --ok:#166534; --ok-bg:#f0fdf4; --info-bg:#eff6ff;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.05);
+  --chart-grid:rgba(107,114,128,.18);
+}
+[data-theme="dark"]{
+  --bg:#0b1020; --card:#131a2e; --card2:#18213a; --bd:#273250; --bd2:#34446b;
+  --text:#e5e7eb; --muted:#9aa7c2; --pri:#2563eb; --pri-soft:#1e2a52; --pri-text:#ffffff;
+  --err:#fca5a5; --err-bg:#3b1620; --warn:#fcd34d; --warn-bg:#33270f; --ok:#86efac; --ok-bg:#10301e; --info-bg:#14213f;
+  --shadow:0 1px 3px rgba(0,0,0,.5);
+  --chart-grid:rgba(154,167,194,.15);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14px;line-height:1.45;min-height:100vh;display:flex;flex-direction:column}
+.mono,.num{font-family:'IBM Plex Mono',ui-monospace,monospace}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.topbar{background:var(--pri);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:30}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:.2px}
+.logo i{width:30px;height:30px;border:2px solid #fff;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:15px}
+.logo small{font-weight:500;opacity:.85;font-size:11px;display:block;letter-spacing:.4px}
+#hdrProject{flex:1;min-width:140px;opacity:.95;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-actions{display:flex;gap:6px;flex-wrap:wrap;position:relative}
+.btn{border:1px solid var(--bd2);background:var(--card);color:var(--text);border-radius:8px;padding:7px 12px;font-weight:500;box-shadow:var(--shadow);transition:filter .12s}
+.btn:hover{filter:brightness(.97)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-pri{background:var(--pri);border-color:var(--pri);color:var(--pri-text)}
+.btn-ok{background:#15803d;border-color:#15803d;color:#fff}
+.btn-danger{color:var(--err)}
+.btn-sm{padding:4px 9px;font-size:12px;border-radius:6px}
+.topbar .btn{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff;box-shadow:none}
+.menu{position:absolute;top:110%;right:0;background:var(--card);color:var(--text);border:1px solid var(--bd);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);min-width:230px;padding:6px;z-index:40}
+.menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 10px;border-radius:6px;color:var(--text)}
+.menu button:hover{background:var(--pri-soft)}
+.hidden{display:none!important}
+.stepper{display:flex;gap:6px;padding:12px 18px 4px;overflow-x:auto;max-width:1200px;width:100%;margin:0 auto}
+.stepper button{flex:1;min-width:110px;border:1px solid var(--bd);background:var(--card);border-radius:10px;padding:8px 10px;text-align:left;color:var(--muted);box-shadow:var(--shadow)}
+.stepper button b{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--bd);color:var(--text);align-items:center;justify-content:center;font-size:12px;margin-right:6px}
+.stepper button.active{border-color:var(--pri);color:var(--text);font-weight:600}
+.stepper button.active b{background:var(--pri);color:#fff}
+.stepper button.done b{background:#15803d;color:#fff}
+.stepper button:disabled{opacity:.5;cursor:not-allowed}
+main{flex:1;width:100%;max-width:1200px;margin:0 auto;padding:10px 18px 90px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--shadow);padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 4px;font-size:18px}
+.card h3{margin:0 0 8px;font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.sub{color:var(--muted);margin:0 0 12px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g5{grid-template-columns:repeat(5,1fr)}
+.span2{grid-column:span 2}.span3{grid-column:span 3}.span4{grid-column:span 4}
+.fld{display:flex;flex-direction:column;gap:4px;min-width:0}
+.lbl{font-size:12px;font-weight:600;color:var(--muted)}
+.lbl .req{color:var(--err)}.lbl .unit{font-weight:400;font-style:normal}
+.tip{cursor:help;opacity:.7}
+input,select,textarea{font:inherit;color:var(--text);background:var(--card2);border:1px solid var(--bd2);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
+input[type=number],.num{font-family:'IBM Plex Mono',monospace}
+input:read-only{background:var(--bd);opacity:.85}
+input[type=checkbox]{width:auto}
+input.bad,select.bad{border-color:#dc2626;background:var(--err-bg)}
+.chk{display:flex;align-items:center;gap:8px;font-weight:500}
+.msgs{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.msg{padding:8px 12px;border-radius:8px;border:1px solid;font-size:13px}
+.msg.err{background:var(--err-bg);color:var(--err);border-color:var(--err)}
+.msg.warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
+.msg.ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.msg.info{background:var(--info-bg);color:var(--text);border-color:var(--bd2)}
+.derived{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.derived div{background:var(--card2);border:1px solid var(--bd);border-radius:10px;padding:8px 10px}
+.derived span{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.derived b{font-family:'IBM Plex Mono',monospace;font-size:16px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.lcard{border:1px solid var(--bd);border-left:5px solid var(--pri);border-radius:12px;padding:12px;margin-bottom:12px;background:var(--card2)}
+.lcard.cls-cohesive{border-left-color:#b45309}.lcard.cls-cohesionless{border-left-color:#ca8a04}.lcard.cls-mixed{border-left-color:#65a30d}.lcard.cls-rock{border-left-color:#6b7280}.lcard.cls-special{border-left-color:#7c3aed}
+.lhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.lhead .idx{font-weight:700;background:var(--pri);color:#fff;border-radius:8px;padding:2px 9px}
+.lhead select{flex:1;min-width:200px}
+.corr{font-size:11px;color:var(--muted);font-style:italic}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.kpi{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow)}
+.kpi span{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.kpi b{font-family:'IBM Plex Mono',monospace;font-size:19px}
+.kpi small{color:var(--muted)}
+.banner{border-radius:14px;padding:16px 18px;border:2px solid;display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.banner.SAFE{background:var(--ok-bg);border-color:#16a34a;color:var(--ok)}
+.banner.UNSAFE{background:var(--err-bg);border-color:#dc2626;color:var(--err)}
+.banner.REVIEW{background:var(--warn-bg);border-color:#d97706;color:var(--warn)}
+.banner .big{font-size:24px;font-weight:800}
+.banner .mid{font-size:15px;font-weight:600}
+.disclaimer{border:2px solid var(--warn);background:var(--warn-bg);color:var(--text);border-radius:12px;padding:12px 14px;margin-bottom:14px;font-weight:500}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:2px solid var(--bd);margin-bottom:12px}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 12px;color:var(--muted);font-weight:600;margin-bottom:-2px}
+.tabs button.active{color:var(--text);border-color:var(--pri)}
+table.t{width:100%;border-collapse:collapse;font-size:12.5px}
+table.t th{background:var(--pri);color:#fff;text-align:left;padding:6px 8px;font-weight:600;white-space:nowrap}
+table.t td{padding:6px 8px;border-bottom:1px solid var(--bd);vertical-align:top}
+table.t td.n{font-family:'IBM Plex Mono',monospace;text-align:right;white-space:nowrap}
+table.t tr:nth-child(even) td{background:var(--card2)}
+.scroll{overflow-x:auto}
+.chartbox{position:relative;height:280px}
+.svgbox{background:var(--card2);border:1px solid var(--bd);border-radius:10px;padding:6px;overflow-x:auto;color:var(--text)}
+.footbar{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--bd);padding:10px 18px;display:flex;align-items:center;gap:10px;z-index:30;box-shadow:0 -2px 10px rgba(0,0,0,.08)}
+.footbar .mid{flex:1;text-align:center;font-weight:600}
+.pbar{height:6px;background:var(--bd);border-radius:3px;margin-top:4px;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--pri)}
+#toasts{position:fixed;right:14px;bottom:80px;display:flex;flex-direction:column;gap:8px;z-index:60}
+.toast{background:#111827;color:#fff;padding:10px 14px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.3);max-width:340px;border-left:5px solid #3b82f6}
+.toast.ok{border-left-color:#22c55e}.toast.err{border-left-color:#ef4444}.toast.warn{border-left-color:#f59e0b}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:70;padding:14px}
+.mbox{background:var(--card);color:var(--text);border-radius:14px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.mbox h2{margin-top:0}
+.mbox pre{background:var(--card2);border:1px solid var(--bd);padding:8px;border-radius:8px;overflow:auto;font-size:12px}
+#printArea{display:none}
+.reportbox{background:#fff;color:#111;padding:22px;border-radius:8px;border:1px solid var(--bd);font-size:12px}
+.reportbox h1{font-size:20px;margin:0 0 4px;color:#1e40af}.reportbox h2{font-size:14px;margin:14px 0 6px;color:#1e40af;border-bottom:2px solid #1e40af;padding-bottom:2px}
+.reportbox table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:6px}
+.reportbox th{background:#1e40af;color:#fff;text-align:left;padding:4px 6px}.reportbox td{border-bottom:1px solid #ddd;padding:4px 6px;vertical-align:top}
+.reportbox td.n{text-align:right;font-family:'IBM Plex Mono',monospace;white-space:nowrap}
+.reportbox .st{display:inline-block;padding:4px 12px;border-radius:6px;font-weight:800;color:#fff}
+.reportbox .st.SAFE{background:#15803d}.reportbox .st.UNSAFE{background:#b91c1c}.reportbox .st.REVIEW{background:#b45309}
+.reportbox .disc{border:2px solid #b45309;background:#fffbeb;padding:8px;font-weight:600;margin-top:10px}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.g4,.g5{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(2,1fr)}.derived{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:768px){.g2,.g3,.g4,.g5{grid-template-columns:1fr}.span2,.span3,.span4{grid-column:auto}main{padding:8px 10px 90px}.kpis{grid-template-columns:1fr 1fr}.footbar .mid{font-size:12px}}
+@media print{
+  body{background:#fff!important;display:block}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;color:#000}
+  #printArea .reportbox{border:0;padding:0}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="logo"><i>P</i><div>PILE·LOG v2<small>IS 2911 PILE CAPACITY &amp; GROUP EFFICIENCY</small></div></div>
+  <div id="hdrProject">Untitled Project</div>
+  <div class="tb-actions">
+    <button class="btn" id="btnSave" title="Save draft (Ctrl+S)">💾 Save</button>
+    <button class="btn" id="btnDrafts" title="Open / rename / delete saved drafts">📂 Drafts</button>
+    <button class="btn" id="btnExport" aria-haspopup="true">⬇ Export ▾</button>
+    <div class="menu hidden" id="exportMenu" role="menu">
+      <button data-exp="pdf">📄 PDF engineering report</button>
+      <button data-exp="xlsx">📊 Excel workbook (.xlsx)</button>
+      <button data-exp="csv">🧾 Soil layers CSV</button>
+      <button data-exp="json">🗂 Project JSON (export)</button>
+      <button data-exp="jsonin">📥 Project JSON (import)</button>
+      <button data-exp="print">🖨 Print report</button>
+    </div>
+    <button class="btn" id="btnHelp">❔ Help</button>
+    <button class="btn" id="btnTheme" aria-label="Toggle dark mode">🌙 Dark</button>
+  </div>
+</header>
+<nav class="stepper" id="stepper" aria-label="Wizard steps"></nav>
+<main id="stepContent"></main>
+<footer class="footbar">
+  <button class="btn" id="btnBack">◀ Back</button>
+  <div class="mid"><span id="stepLabel">Step 1 of 5</span><div class="pbar"><i id="pbarFill" style="width:20%"></i></div></div>
+  <button class="btn btn-pri" id="btnNext">Next ▶</button>
+  <button class="btn btn-ok" id="btnCalc">▶ Calculate</button>
+</footer>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
+<div id="printArea"></div>
+<input type="file" id="fileJson" accept=".json,application/json" hidden>
+<input type="file" id="fileCsv" accept=".csv,text/csv" hidden>
+<script>
+'use strict';
+/* =====================================================================
+   PILE·LOG v2 — CALCULATION ENGINE (no DOM access in this block)
+   Basis: IS 2911:2010 (Part 1) static formulae, Annex B.
+   ===================================================================== */
+const GAMMA_W = 9.81; // kN/m3, unit weight of water
+
+// Nq vs phi — digitized approximation of IS 2911 Fig.1 (driven-pile chart, Meyerhof)
+const NQ_TABLE = [[15,5],[20,8],[22,10],[24,13],[26,16],[28,21],[30,26],[32,33],[34,42],[36,55],[38,73],[40,100],[42,150],[44,230],[45,280]];
+function lerpTable(t, x){
+  if (x <= t[0][0]) return t[0][1];
+  if (x >= t[t.length-1][0]) return t[t.length-1][1];
+  for (let i = 0; i < t.length-1; i++){
+    const [a,b] = t[i], [c,d] = t[i+1];
+    if (x >= a && x <= c) return b + (d-b)*(x-a)/(c-a);
+  }
+  return t[t.length-1][1];
+}
+const Nq = phi => phi <= 0 ? 1 : lerpTable(NQ_TABLE, phi);
+// IS 2911 Annex B Note 5: critical depth 15D (phi<=30) interpolated to 20D (phi>=40)
+function critDepth(phi, D){
+  if (phi <= 30) return 15*D;
+  if (phi >= 40) return 20*D;
+  return (15 + (phi-30)/10*5)*D;
+}
+const num = (v, d=0) => { const x = parseFloat(v); return isNaN(x) ? d : x; };
+const has = v => v !== null && v !== undefined && v !== '' && !isNaN(v);
+function fmt(x, d=2){
+  if (x === null || x === undefined || (typeof x === 'number' && !isFinite(x))) return '—';
+  if (isNaN(x)) return '—';
+  return Number(x).toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d});
+}
+const COH_CLS  = ['cohesive','mixed','special'];
+const GRAN_CLS = ['cohesionless','mixed','special'];
+
+/* ---------------------------- SOIL LIBRARY ---------------------------- */
+const SOIL_LIB = [
+ {group:'COHESIVE SOILS', items:[
+  {id:'soft_clay',   label:'Soft Clay (N < 4)',          cls:'cohesive', n:3,  gamma:16},
+  {id:'medium_clay', label:'Medium Clay (N = 4–8)',      cls:'cohesive', n:6,  gamma:17},
+  {id:'stiff_clay',  label:'Stiff Clay (N = 8–15)',      cls:'cohesive', n:12, gamma:18},
+  {id:'vstiff_clay', label:'Very Stiff Clay (N = 15–30)',cls:'cohesive', n:22, gamma:19},
+  {id:'hard_clay',   label:'Hard Clay (N > 30)',         cls:'cohesive', n:35, gamma:20}]},
+ {group:'COHESIONLESS SOILS', items:[
+  {id:'loose_sand',  label:'Loose Sand (N < 10)',            cls:'cohesionless', n:6,  gamma:17},
+  {id:'med_sand',    label:'Medium Dense Sand (N = 10–30)',  cls:'cohesionless', n:20, gamma:18.5},
+  {id:'dense_sand',  label:'Dense Sand (N = 30–50)',         cls:'cohesionless', n:40, gamma:19.5},
+  {id:'vdense_sand', label:'Very Dense Sand (N > 50)',       cls:'cohesionless', n:55, gamma:20.5}]},
+ {group:'MIXED SOILS', items:[
+  {id:'silty_clay',    label:'Silty Clay',     cls:'mixed', n:10, gamma:18,   cu:50, phi:5},
+  {id:'clayey_silt',   label:'Clayey Silt',    cls:'mixed', n:9,  gamma:18,   cu:35, phi:10},
+  {id:'clayey_sand',   label:'Clayey Sand',    cls:'mixed', n:16, gamma:18.5, cu:15, phi:28},
+  {id:'sandy_clay',    label:'Sandy Clay',     cls:'mixed', n:12, gamma:18.5, cu:45, phi:15},
+  {id:'silty_sand',    label:'Silty Sand',     cls:'mixed', n:18, gamma:18.5, cu:0,  phi:30},
+  {id:'sandy_silt',    label:'Sandy Silt',     cls:'mixed', n:14, gamma:18,   cu:10, phi:26},
+  {id:'gravelly_sand', label:'Gravelly Sand',  cls:'mixed', n:35, gamma:20,   cu:0,  phi:36}]},
+ {group:'RESIDUAL / LATERITIC', items:[
+  {id:'laterite',  label:'Lateritic Soil',      cls:'mixed', n:25, gamma:19, cu:30, phi:28},
+  {id:'wlaterite', label:'Weathered Laterite',  cls:'mixed', n:40, gamma:20, cu:20, phi:32},
+  {id:'murum',     label:'Murum',               cls:'mixed', n:50, gamma:20, cu:10, phi:34}]},
+ {group:'ROCK', items:[
+  {id:'wrock', label:'Weathered Rock', cls:'rock', gamma:22, ucs:2,  rqd:25},
+  {id:'srock', label:'Soft Rock',      cls:'rock', gamma:23, ucs:5,  rqd:50},
+  {id:'mrock', label:'Medium Rock',    cls:'rock', gamma:24, ucs:15, rqd:75},
+  {id:'hrock', label:'Hard Rock',      cls:'rock', gamma:25, ucs:40, rqd:90}]},
+ {group:'SPECIAL', items:[
+  {id:'fill', label:'Filled-up Soil',                  cls:'special', n:5, gamma:17, cu:20, phi:0, dd:true},
+  {id:'peat', label:'Peat / Organic',                  cls:'special', n:2, gamma:11, cu:12, phi:0, dd:true},
+  {id:'bc',   label:'Expansive Clay (Black Cotton)',   cls:'special', n:8, gamma:18, cu:60, phi:0, dd:true}]},
+];
+const SOIL_BY_ID = {};
+SOIL_LIB.forEach(g => g.items.forEach(t => SOIL_BY_ID[t.id] = t));
+
+const uid = () => Math.random().toString(36).slice(2, 9);
+const KDEF = pileType => (pileType === 'driven' || pileType === 'precast') ? 1.5 : 1.0;
+
+function applyTypeDefaults(ly, t, pileType){
+  const Kd = KDEF(pileType);
+  ly.cls = t.cls; ly.gamma = t.gamma; ly.corr = {};
+  if (t.cls === 'cohesive'){
+    ly.n = t.n; ly.cu = 10*t.n; ly.phi = 0; ly.alpha = 0.45; ly.K = null; ly.delta = null;
+    ly.corr = {cu:'cu = 10·N (SPT correlation)', alpha:'α = 0.45 (adopted)'};
+  } else if (t.cls === 'cohesionless'){
+    ly.n = t.n; ly.phi = +(27 + 0.3*t.n).toFixed(1); ly.cu = 0; ly.alpha = null; ly.K = Kd; ly.delta = ly.phi;
+    ly.corr = {phi:'φ = 27 + 0.3·N (SPT correlation)', K:'K = ' + Kd + (Kd === 1.5 ? ' (driven)' : ' (bored)'), delta:'δ = φ (IS 2911 Annex B Note 4)'};
+  } else if (t.cls === 'mixed' || t.cls === 'special'){
+    ly.n = t.n; ly.cu = t.cu; ly.phi = t.phi; ly.alpha = 0.45;
+    ly.K = t.phi > 0 ? Kd : null; ly.delta = t.phi > 0 ? t.phi : null;
+    ly.corr = {cu:'typical value for soil type', phi:'typical value for soil type', alpha:'α = 0.45 (adopted)'};
+    ly.downdrag = !!t.dd;
+  } else { // rock
+    ly.n = null; ly.cu = null; ly.phi = null; ly.alpha = null; ly.K = null; ly.delta = null;
+    ly.ucs = t.ucs; ly.rqd = t.rqd; ly.downdrag = false;
+  }
+  ly.cp = null; // blank = use cu at pile base
+}
+function mkLayer(typeId, from, to, pileType){
+  const t = SOIL_BY_ID[typeId];
+  const ly = {id:uid(), desc:t.label, from, to, thk:+(to-from).toFixed(4), type:typeId, cls:t.cls, n:null, gamma:t.gamma,
+              cu:null, phi:null, alpha:null, K:null, delta:null, cp:null, ucs:null, rqd:null, tau:null, qb:null,
+              downdrag:false, remarks:'', corr:{}};
+  applyTypeDefaults(ly, t, pileType);
+  return ly;
+}
+// "Auto-fill from SPT-N" — all values stay editable; correlation used is recorded in ly.corr
+function applySPT(ly, pileType){
+  const n = num(ly.n, NaN);
+  if (isNaN(n)) return false;
+  const Kd = KDEF(pileType);
+  if (ly.cls === 'cohesive'){
+    ly.cu = +(10*n).toFixed(1); ly.alpha = 0.45; ly.phi = 0;
+    ly.corr = {cu:'cu = 10·N kPa', alpha:'α = 0.45 (adopted)'};
+  } else if (ly.cls === 'cohesionless'){
+    ly.phi = +Math.min(45, 27 + 0.3*n).toFixed(1); ly.K = Kd; ly.delta = ly.phi; ly.cu = 0;
+    ly.corr = {phi:'φ = 27 + 0.3·N °', K:'K = ' + Kd + (Kd === 1.5 ? ' (driven)' : ' (bored)'), delta:'δ = φ (Note 4)'};
+  } else if (ly.cls === 'mixed' || ly.cls === 'special'){
+    ly.cu = +(5*n).toFixed(1); ly.phi = +Math.min(45, 27 + 0.3*n).toFixed(1); ly.alpha = 0.45; ly.K = Kd; ly.delta = ly.phi;
+    ly.corr = {cu:'cu = 5·N kPa (half of clay correlation, c–φ soil)', phi:'φ = 27 + 0.3·N °', alpha:'α = 0.45 (adopted)', K:'K = ' + Kd, delta:'δ = φ'};
+  } else return false;
+  return true;
+}
+
+/* ---------------------------- PILE GEOMETRY ---------------------------- */
+function pileProps(p){
+  const D = num(p.D), H = num(p.H);
+  let Ap = 0, Ps = 0, note = '';
+  if (p.shape === 'circular')         { Ap = Math.PI*D*D/4; Ps = Math.PI*D; }
+  else if (p.shape === 'square')      { Ap = D*D;           Ps = 4*D; }
+  else if (p.shape === 'rectangular') { Ap = D*H;           Ps = 2*(D+H); }
+  else if (p.shape === 'hsection')    {
+    const tf = num(p.tf), hw = num(p.hw), tw = num(p.tw);
+    Ap = 2*D*tf + hw*tw; Ps = 2*(D + hw + 2*tf);
+    note = 'Net steel area for Ap; box (plugged) perimeter for Ps';
+  }
+  return {Ap, Ps, note};
+}
+
+/* ---------------------------- STRESS & LAYERS ---------------------------- */
+function effGamma(gamma, gwt, z){
+  const g = num(gamma, 18);
+  return (gwt !== null && z > gwt) ? Math.max(g - GAMMA_W, 0.5) : g;
+}
+function seg(a, b, gamma, gwt){
+  if (b <= a) return 0;
+  const g = num(gamma, 18);
+  if (gwt === null) return g*(b-a);
+  const above = Math.max(0, Math.min(b, gwt) - a);
+  const below = (b-a) - above;
+  return g*above + Math.max(g - GAMMA_W, 0.5)*below; // gamma' = gamma_sat − gamma_w below GWT
+}
+// effective vertical stress at depth z (kPa); last layer is extended below its base if needed
+function sigmaV(z, layers, gwt){
+  let s = 0;
+  for (let i = 0; i < layers.length; i++){
+    const ly = layers[i], a = ly.from;
+    if (a >= z) break;
+    const bFull = (i === layers.length-1) ? Math.max(ly.to, z) : ly.to;
+    s += seg(a, Math.min(bFull, z), ly.gamma, gwt);
+  }
+  return s;
+}
+function segments(layers, Lp){
+  const out = [];
+  layers.forEach(ly => {
+    if (ly.from >= Lp) return;
+    const z2 = Math.min(ly.to, Lp);
+    if (z2 > ly.from) out.push({ly, z1:ly.from, z2});
+  });
+  const last = layers[layers.length-1];
+  const covered = out.length ? out[out.length-1].z2 : 0;
+  if (last && covered < Lp - 1e-9) out.push({ly:last, z1:covered, z2:Lp, extended:true});
+  return out;
+}
+// "Simplified Average Method": thickness-weighted average of all non-rock layers within the pile length
+function averagedLayers(layers, Lp, pileType){
+  const segs = segments(layers, Lp).filter(s => s.ly.cls !== 'rock');
+  const T = segs.reduce((a,s) => a + (s.z2-s.z1), 0) || 1;
+  const wavg = f => segs.reduce((a,s) => a + f(s.ly)*(s.z2-s.z1), 0)/T;
+  const anyCoh  = segs.some(s => COH_CLS.includes(s.ly.cls)  && num(s.ly.cu) > 0);
+  const anyGran = segs.some(s => GRAN_CLS.includes(s.ly.cls) && num(s.ly.phi) > 0);
+  const cls = anyCoh && anyGran ? 'mixed' : (anyGran ? 'cohesionless' : 'cohesive');
+  return [{id:'avg', desc:'Averaged profile', from:0, to:Lp, thk:Lp, type:'avg', cls,
+    gamma:wavg(l => num(l.gamma,18)), cu:wavg(l => num(l.cu)), phi:wavg(l => num(l.phi)),
+    alpha:wavg(l => has(l.alpha) ? +l.alpha : 0.45), K:wavg(l => has(l.K) ? +l.K : KDEF(pileType)),
+    delta:wavg(l => has(l.delta) ? +l.delta : num(l.phi)), cp:null, downdrag:false}];
+}
+
+/* ---------------------------- SHAFT & TIP ---------------------------- */
+function layerShaft(sg, ctx){
+  const ly = sg.ly, thk = sg.z2 - sg.z1, As = ctx.pp.Ps*thk, zm = (sg.z1 + sg.z2)/2;
+  const r = {ly, z1:sg.z1, z2:sg.z2, thk, As, zm, coh:0, gran:0, Qs:0, alpha:null, K:null, delta:null, sv:null, Dc:null, flag:null, extended:!!sg.extended};
+  const cls = ly.cls;
+  if (cls === 'rock'){ // never silently apply clay/sand formulas — only a user-entered socket shear resistance is used
+    r.flag = 'rock'; r.Qs = num(ly.tau)*As; r.coh = r.Qs; return r;
+  }
+  if (COH_CLS.includes(cls)){
+    r.alpha = has(ly.alpha) ? +ly.alpha : 0.45;
+    r.coh = r.alpha*num(ly.cu)*As;                      // Annex B-2:  Qs = Σ α·cu·As
+  }
+  if (GRAN_CLS.includes(cls)){
+    const phi = num(ly.phi);
+    if (phi > 0){
+      r.Dc = critDepth(phi, ctx.D);                      // Annex B Note 5
+      r.sv = sigmaV(Math.min(zm, r.Dc), ctx.layers, ctx.gwt); // effective stress at mid-layer, capped at critical depth
+      r.K = (ctx.Kover !== null && ctx.Kover !== undefined && cls === 'cohesionless') ? ctx.Kover : (has(ly.K) ? +ly.K : ctx.Kdef);
+      r.delta = has(ly.delta) ? +ly.delta : phi;         // Note 4: δ = φ
+      r.gran = r.K*r.sv*Math.tan(r.delta*Math.PI/180)*As; // Annex B-1:  Qs = Σ K·σ'v·tanδ·As
+    }
+  }
+  r.Qs = r.coh + r.gran;
+  return r;
+}
+function tipResist(ly, ctx){
+  const Ap = ctx.pp.Ap, D = ctx.D;
+  const t = {cohPart:0, granPart:0, Qb:0, Nq:null, Ng:null, svTip:null, gEff:null, cp:null, flag:null};
+  if (ly.cls === 'rock'){ t.flag = 'rock'; t.Qb = num(ly.qb)*Ap; return t; }
+  if (COH_CLS.includes(ly.cls)){
+    t.cp = has(ly.cp) ? +ly.cp : num(ly.cu);
+    t.cohPart = Ap*ctx.Nc*t.cp;                          // Annex B-2: Qb = Ap·Nc·cp
+  }
+  if (GRAN_CLS.includes(ly.cls)){
+    const phi = num(ly.phi);
+    if (phi > 0){
+      const Dc = critDepth(phi, D);
+      t.svTip = sigmaV(Math.min(ctx.L, Dc), ctx.layers, ctx.gwt);
+      t.gEff = effGamma(ly.gamma, ctx.gwt, ctx.L);
+      t.Nq = Nq(phi);
+      t.Ng = 2*(t.Nq + 1)*Math.tan(phi*Math.PI/180);     // Meyerhof approximation (IS 6403 chart not available)
+      t.granPart = Ap*(0.5*t.gEff*D*t.Ng + t.svTip*t.Nq);// Annex B-1: Qb = Ap(0.5γ'DNγ + σ'v·Nq)
+    }
+  }
+  t.Qb = t.cohPart + t.granPart;
+  return t;
+}
+
+function capacity(S, Lp, opts){
+  opts = opts || {};
+  const p = S.pile, s = S.soil, g = S.group;
+  const pp = pileProps(p), D = num(p.D);
+  const layers = (s.method === 'average') ? averagedLayers(s.layers, Lp, p.type) : s.layers;
+  const gwt = has(s.gwt) ? +s.gwt : null;
+  const ctx = {pp, D, gwt, layers, L:Lp, Nc:num(g.nc, 9), Kover:opts.Kover, Kdef:KDEF(p.type)};
+  const segs = segments(layers, Lp);
+  const rows = segs.map(sg => { const r = layerShaft(sg, ctx); r.downdrag = !!sg.ly.downdrag; return r; });
+  let Qs = 0, Qneg = 0, rock = false;
+  rows.forEach(r => {
+    if (r.ly.cls === 'rock') rock = true;
+    if (r.downdrag) Qneg += r.Qs; else Qs += r.Qs;
+  });
+  const tipLy = segs.length ? segs[segs.length-1].ly : null;
+  const tip = tipLy ? tipResist(tipLy, ctx) : {Qb:0};
+  if (tipLy && tipLy.cls === 'rock') rock = true;
+  const Qb = tip.Qb, Qu = Qb + Qs;
+  return {pp, D, ctx, rows, tip, tipLy, Qb, Qs, Qu, Qneg, Qnet:Qu - Qneg, rock, layers};
+}
+
+/* ---------------------------- PILE GROUP ---------------------------- */
+function groupCoords(g, D){
+  const s = num(g.s), n1 = Math.max(1, Math.round(num(g.n1,1))), n2 = Math.max(1, Math.round(num(g.n2,1)));
+  const pts = [];
+  if (g.arr === 'square' || g.arr === 'rectangular'){
+    for (let j = 0; j < n2; j++) for (let i = 0; i < n1; i++) pts.push({x:i*s, y:j*s});
+  } else if (g.arr === 'staggered'){
+    const n = Math.max(1, Math.round(num(g.n,1))), cols = Math.max(1, n1);
+    for (let k = 0; k < n; k++){ const r = Math.floor(k/cols), c = k % cols; pts.push({x:c*s + (r%2 ? s/2 : 0), y:r*s*0.866}); }
+  } else { // circular
+    const n = Math.max(1, Math.round(num(g.n,1)));
+    if (n === 1) pts.push({x:0, y:0});
+    else {
+      const R = n === 2 ? s/2 : s/(2*Math.sin(Math.PI/n));
+      for (let k = 0; k < n; k++){ const a = 2*Math.PI*k/n; pts.push({x:R*Math.cos(a), y:R*Math.sin(a)}); }
+    }
+  }
+  return pts.map(p => ({x:+p.x.toFixed(4), y:+p.y.toFixed(4)}));
+}
+function gridDims(g, n){
+  if (g.arr === 'square' || g.arr === 'rectangular') return {n1:Math.max(1,Math.round(num(g.n1,1))), n2:Math.max(1,Math.round(num(g.n2,1))), approx:false};
+  if (g.arr === 'staggered'){ const c = Math.max(1, Math.round(num(g.n1,1))); return {n1:c, n2:Math.max(1, Math.ceil(n/c)), approx:true}; }
+  const n2 = Math.max(1, Math.round(Math.sqrt(n))); return {n1:Math.max(1, Math.ceil(n/n2)), n2, approx:true};
+}
+// Converse–Labarre:  η = 1 − (θ/90)·[(n1−1)n2 + (n2−1)n1]/(n1·n2),  θ = atan(D/s) in degrees
+function effCL(n1, n2, D, s){
+  if (n1*n2 <= 1 || s <= 0) return 1;
+  const th = Math.atan(D/s)*180/Math.PI;
+  return Math.max(0, 1 - (th/90)*(((n1-1)*n2 + (n2-1)*n1)/(n1*n2)));
+}
+// Los Angeles Group Action:  η = 1 − D/(π·s·m·n)·[m(n−1) + n(m−1) + √2(m−1)(n−1)]
+function effLA(n1, n2, D, s){
+  if (n1*n2 <= 1 || s <= 0) return 1;
+  return Math.max(0, 1 - (D/(Math.PI*s*n1*n2))*(n1*(n2-1) + n2*(n1-1) + Math.SQRT2*(n1-1)*(n2-1)));
+}
+// Feld's rule: each pile loses 1/16 of its capacity for every adjacent pile (incl. diagonals)
+function effFeld(coords, s){
+  const n = coords.length;
+  if (n <= 1 || s <= 0) return 1;
+  let adj = 0;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++){
+    if (i === j) continue;
+    if (Math.hypot(coords[i].x-coords[j].x, coords[i].y-coords[j].y) <= 1.45*s) adj++;
+  }
+  return Math.max(0, 1 - adj/(16*n));
+}
+const EFF_INFO = {
+  cl:   {name:'Converse–Labarre', formula:'η = 1 − (θ/90°)·[(n1−1)n2 + (n2−1)n1]/(n1·n2),  θ = atan(D/s)', use:'Rectangular grids of friction piles in sand/clay. Approximate for staggered / circular layouts (equivalent grid).'},
+  la:   {name:'Los Angeles Group Action', formula:'η = 1 − D/(π·s·n1·n2)·[n1(n2−1) + n2(n1−1) + √2(n1−1)(n2−1)]', use:'Rectangular grids of friction piles; slightly less conservative than Converse–Labarre.'},
+  feld: {name:"Feld's Rule", formula:'η = 1 − (Σ adjacent piles)/(16·n)   [each pile loses 1/16 per adjacent pile]', use:'Friction piles in compressible soil / sand; works on any layout via pile coordinates.'},
+  actual:{name:'Actual / Governing', formula:'η_actual = Qug / (n·Qu)', use:'Back-calculated from the governing group capacity (individual vs block failure).'}
+};
+
+function groupAnalysis(S, cap){
+  const g = S.group, D = num(S.pile.D), FOS = num(g.fos, 2.5), Nc = num(g.nc, 9);
+  const coords = (g.coords && g.coords.length) ? g.coords : groupCoords(g, D);
+  const n = coords.length, dims = gridDims(g, n), s = num(g.s);
+  const eta = {cl:effCL(dims.n1, dims.n2, D, s), la:effLA(dims.n1, dims.n2, D, s), feld:effFeld(coords, s)};
+  const QuRaw = n*cap.Qu;
+  const applied = (g.applyEff && g.effMethod !== 'actual') ? eta[g.effMethod] : 1;
+  const Qug_i = QuRaw*applied;                                   // individual failure: n·Qu (optionally × η)
+  const xs = coords.map(p => p.x), ys = coords.map(p => p.y);
+  const Bx = (Math.max(...xs) - Math.min(...xs)) + D, By = (Math.max(...ys) - Math.min(...ys)) + D;
+  const Ab = Bx*By, Pb = 2*(Bx + By);
+  // Block failure:  Qug,b = cp·Nc·Ab + Σ(cu,i·Pb·Li)   (+ frictional term K·σ'v·tanφ·Pb·Li for granular layers)
+  let shear = 0; const blockRows = [];
+  cap.rows.forEach(r => {
+    if (r.downdrag) return;
+    const ly = r.ly; let t = 0, cohT = 0, granT = 0;
+    if (ly.cls === 'rock') cohT = num(ly.tau)*Pb*r.thk;
+    else {
+      if (COH_CLS.includes(ly.cls)) cohT = num(ly.cu)*Pb*r.thk;
+      if (r.sv !== null && r.K) granT = r.K*r.sv*Math.tan(num(ly.phi)*Math.PI/180)*Pb*r.thk;
+    }
+    t = cohT + granT; shear += t; blockRows.push({r, cohT, granT, t});
+  });
+  const tip = cap.tip; let base = 0;
+  if (cap.tipLy && cap.tipLy.cls === 'rock') base = num(cap.tipLy.qb)*Ab;
+  else {
+    if (tip.cp !== null && tip.cp !== undefined) base += tip.cp*Nc*Ab;
+    if (tip.svTip !== null && tip.svTip !== undefined) base += tip.svTip*tip.Nq*Ab;
+  }
+  const Qug_b = base + shear;
+  const mode = g.failMode || 'both';
+  let Qug, gov;
+  if (mode === 'individual'){ Qug = Qug_i; gov = 'Individual Failure'; }
+  else if (mode === 'block'){ Qug = Qug_b; gov = 'Block Failure'; }
+  else { if (Qug_i <= Qug_b){ Qug = Qug_i; gov = 'Individual Failure'; } else { Qug = Qug_b; gov = 'Block Failure'; } }
+  const Qgroup_safe = Qug/FOS;
+  eta.actual = QuRaw > 0 ? Qug/QuRaw : 0;
+  const etaSel = eta[g.effMethod];
+  return {coords, n, dims, s, eta, etaSel, QuRaw, applied, Qug_i, Bx, By, Ab, Pb, base, shear, blockRows, Qug_b, Qug, gov, Qgroup_safe, FOS, Nc};
+}
+
+/* ---------------------------- REINFORCEMENT (concrete piles) ---------------------------- */
+function reinforcement(S, cap){
+  const p = S.pile, ApMM2 = cap.pp.Ap*1e6, peri = cap.pp.Ps*1000;
+  const AsReq = num(p.steelPct)/100*ApMM2;
+  const db = num(p.barDia, 20), barA = Math.PI/4*db*db;
+  const nBars = Math.max(6, Math.ceil(AsReq/barA));              // cl. 6.11.4: min 6 bars (circular)
+  const AsProv = nBars*barA, pct = ApMM2 > 0 ? AsProv/ApMM2*100 : 0;
+  const clear = (peri - nBars*db)/nBars;
+  return {AsReq, nBars, AsProv, pct, clear, minClear:80, db, tieDia:num(p.tieDia,10), tieSp:num(p.tieSpacing,200),
+          okPct:num(p.steelPct) >= 0.4, okDia:db >= 12, okClear:clear >= 80, okTie:num(p.tieSpacing,200) >= 150, okTieDia:num(p.tieDia,10) >= 8, okGrade:num(p.fck,25) >= 25};
+}
+
+/* ---------------------------- SETTLEMENT / TRANSFER / LATERAL CURVES ---------------------------- */
+function settleAt(P, Qu, D){ // hyperbolic load–settlement (Kondner / Chin type), s_ult = 0.08·D
+  const sult = 0.08*D*1000, Rf = 0.9, r = Math.min(0.98, P/Qu);
+  return (r*sult)/(1 - Rf*r);
+}
+function settleCurve(Qu, D){
+  const pts = [], sult = 0.08*D*1000, Rf = 0.9;
+  for (let f = 0; f <= 1.3; f += 0.02){ const r = f; const s = (r*sult)/(1 - Rf*Math.min(r, 0.98)); pts.push({P:f*Qu, s:Math.max(0, Math.min(s, sult*8))}); }
+  return pts;
+}
+function tzCurve(cap){ const tmax = cap.Qs/Math.max(cap.pp.Ps*cap.ctx.L, 1e-9), z0 = 2.5, pts = []; for (let z = 0; z <= 15; z += 0.5) pts.push({z, t:tmax*z/(z0+z)}); return pts; }
+function qzCurve(cap){ const qmax = cap.Qb/Math.max(cap.pp.Ap, 1e-9), z0 = 0.1*cap.D*1000, zmax = 0.15*cap.D*1000, pts = []; for (let z = 0; z <= zmax + 1e-9; z += zmax/30) pts.push({z, q:qmax*z/(z0+z)}); return pts; }
+function etaH(ly){ // subgrade modulus (kN/m3), simplified from IS 2911 Annex C Tables 3 & 4
+  if (ly.cls === 'rock') return 54000;
+  if (ly.cls === 'cohesionless' || (num(ly.cu) < 5 && num(ly.phi) > 0)){ const f = num(ly.phi); return f < 30 ? 400 : (f < 35 ? 3000 : 8000); }
+  const c = num(ly.cu); return c < 50 ? 6500 : (c < 100 ? 13000 : (c < 200 ? 27000 : 54000));
+}
+function pileEI(S){
+  const p = S.pile, D = num(p.D), H = num(p.H);
+  let I;
+  if (p.shape === 'circular') I = Math.PI/64*Math.pow(D,4);
+  else if (p.shape === 'square') I = Math.pow(D,4)/12;
+  else if (p.shape === 'rectangular') I = D*Math.pow(H,3)/12;
+  else { const tf = num(p.tf), hw = num(p.hw), tw = num(p.tw); I = tw*Math.pow(hw,3)/12 + 2*(D*Math.pow(tf,3)/12 + D*tf*Math.pow((hw+tf)/2,2)); }
+  const E = p.material === 'steel' ? 2.0e8 : (p.material === 'timber' ? 1.0e7 : 5000*Math.sqrt(num(p.fck,30))*1000); // kN/m2
+  return {E, I};
+}
+function lateral(S, cap){
+  const D = num(S.pile.D), L = num(S.pile.L), H = num(S.group.H);
+  const segs = segments(cap.layers, L);
+  const zq = Math.min(D, L);
+  const sg = segs.find(x => zq <= x.z2) || segs[0];
+  const kh = etaH(sg.ly), {E, I} = pileEI(S);
+  const beta = Math.pow((kh*D)/(4*E*I), 0.25);               // Hetenyi beam-on-elastic-foundation
+  const zmax = Math.min(L, 4/beta), pts = [];
+  for (let z = 0; z <= zmax + 1e-9; z += zmax/40){
+    const e = Math.exp(-beta*z);
+    pts.push({z, M:(H/beta)*e*(Math.cos(beta*z) - Math.sin(beta*z)), V:-H*e*Math.cos(beta*z), y:(2*H*beta/(kh*D))*e*Math.cos(beta*z)*1000});
+  }
+  // p–y at representative depth (hyperbolic shape scaled to Broms-type ultimate resistance)
+  const ly = sg.ly, zr = Math.max(Math.min(1.5*D, 0.3*L), 0.5);
+  let pU;
+  if (ly.cls === 'cohesionless' || (num(ly.cu) < 5 && num(ly.phi) > 0)){ const Kp = Math.pow(Math.tan(Math.PI/4 + num(ly.phi)*Math.PI/360), 2); pU = 3*Kp*effGamma(ly.gamma, has(S.soil.gwt) ? +S.soil.gwt : null, zr)*zr*D; }
+  else pU = 9*num(ly.cu, 20)*D;
+  const kIni = kh*D, py = [];
+  for (let y = 0; y <= 0.025 + 1e-9; y += 0.001) py.push({y:y*1000, p:pU*Math.tanh(kIni*y/Math.max(pU, 1))});
+  return {kh, E, I, beta, pts, py, pU, H, ly};
+}
+// Interaction factor — simplified decay standing in for Poulos elastic-continuum charts
+const alphaF = r => 1/(1 + Math.pow(Math.max(r,1)/2, 1.3));
+
+/* ---------------------------- CALCULATION AUDIT ---------------------------- */
+function buildAudit(S, cap, grp, rein){
+  const rows = [], A = (sec, item, formula, sub, res, unit) => rows.push({sec, item, formula, sub, res, unit});
+  const p = S.pile, g = S.group, D = num(p.D), L = num(p.L), Nc = num(g.nc, 9), FOS = num(g.fos, 2.5);
+  A('Pile', 'Cross-sectional area Ap', {circular:'π·D²/4', square:'B²', rectangular:'B·H', hsection:'2·bf·tf + hw·tw'}[p.shape], 'D = ' + fmt(D) + ' m', fmt(cap.pp.Ap, 4), 'm²');
+  A('Pile', 'Shaft perimeter Ps', {circular:'π·D', square:'4·B', rectangular:'2(B+H)', hsection:'2(bf + hw + 2tf)'}[p.shape], 'D = ' + fmt(D) + ' m', fmt(cap.pp.Ps, 4), 'm');
+  A('Pile', 'Slenderness L/D', 'L / D', fmt(L) + ' / ' + fmt(D), fmt(L/D), '–');
+  A('Soil', 'Groundwater table', 'γ′ = γsat − γw below GWT', 'γw = 9.81 kN/m³; GWT = ' + (has(S.soil.gwt) ? fmt(S.soil.gwt) + ' m' : 'not given'), '', '');
+  A('Soil', 'Method', S.soil.method === 'average' ? 'Simplified Average Method (single averaged layer)' : 'Layer-by-layer', cap.layers.length + ' layer(s) used', '', '');
+  cap.rows.forEach((r, i) => {
+    const nm = 'Layer ' + (i+1) + ' (' + (r.ly.desc || r.ly.type) + ', ' + fmt(r.z1) + '–' + fmt(r.z2) + ' m)';
+    if (r.flag === 'rock') { A('Shaft', nm, 'Rock — user-entered socket shear τ only', 'τ = ' + fmt(num(r.ly.tau)) + ' kPa; As = ' + fmt(r.As, 3) + ' m²', fmt(r.Qs), 'kN'); return; }
+    if (r.alpha !== null) A('Shaft', nm + ' — cohesive', 'α·cu·As', fmt(r.alpha) + ' × ' + fmt(num(r.ly.cu)) + ' × ' + fmt(r.As, 3), fmt(r.coh), 'kN');
+    if (r.sv !== null) A('Shaft', nm + ' — frictional', 'K·σ′v,mid·tanδ·As', fmt(r.K) + ' × ' + fmt(r.sv) + ' × tan(' + fmt(r.delta) + '°) × ' + fmt(r.As, 3) + '  [σ′v at z=min(' + fmt(r.zm) + ', Dc=' + fmt(r.Dc) + ')]', fmt(r.gran), 'kN');
+    if (r.alpha === null && r.sv === null) A('Shaft', nm, 'no shaft parameters', '', fmt(0), 'kN');
+    if (r.downdrag) A('Shaft', nm + ' — DOWNDRAG', 'treated as negative skin friction', '', fmt(-r.Qs), 'kN');
+  });
+  A('Shaft', 'Total positive shaft resistance Qs', 'Σ Qs,i (excl. downdrag layers)', '', fmt(cap.Qs), 'kN');
+  const t = cap.tip;
+  if (t.flag === 'rock') A('Base', 'Rock tip', 'user-entered qb × Ap', fmt(num(cap.tipLy.qb)) + ' kPa × ' + fmt(cap.pp.Ap, 4), fmt(cap.Qb), 'kN');
+  else {
+    if (t.cp !== null && t.cp !== undefined) A('Base', 'Cohesive part', 'Ap·Nc·cp', fmt(cap.pp.Ap, 4) + ' × ' + fmt(Nc) + ' × ' + fmt(t.cp), fmt(t.cohPart), 'kN');
+    if (t.svTip !== null && t.svTip !== undefined) A('Base', 'Granular part', 'Ap(0.5·γ′·D·Nγ + σ′v,tip·Nq)', fmt(cap.pp.Ap, 4) + ' × (0.5×' + fmt(t.gEff) + '×' + fmt(D) + '×' + fmt(t.Ng) + ' + ' + fmt(t.svTip) + '×' + fmt(t.Nq) + ')', fmt(t.granPart), 'kN');
+  }
+  A('Base', 'End bearing Qb', 'Σ base parts', '', fmt(cap.Qb), 'kN');
+  A('Single pile', 'Ultimate capacity Qu', 'Qb + Qs', fmt(cap.Qb) + ' + ' + fmt(cap.Qs), fmt(cap.Qu), 'kN');
+  A('Single pile', 'Safe capacity Qsafe', 'Qu / FOS', fmt(cap.Qu) + ' / ' + fmt(FOS), fmt(cap.Qu/FOS), 'kN');
+  if (cap.Qneg > 0) A('Single pile', 'Net capacity (downdrag)', 'Qnet = Qpositive − Qnegative', fmt(cap.Qu) + ' − ' + fmt(cap.Qneg), fmt(cap.Qnet), 'kN');
+  A('Group', 'Number of piles n', 'count of pile coordinates', '', String(grp.n), '–');
+  A('Group', 'Individual failure Qug,i', grp.applied !== 1 ? 'η × n × Qu' : 'n × Qu', (grp.applied !== 1 ? fmt(grp.applied, 4) + ' × ' : '') + grp.n + ' × ' + fmt(cap.Qu), fmt(grp.Qug_i), 'kN');
+  A('Group', 'Block dimensions', 'Bx = (maxx−minx)+D ; By = (maxy−miny)+D', 'Bx = ' + fmt(grp.Bx, 3) + ', By = ' + fmt(grp.By, 3), fmt(grp.Bx, 3) + ' × ' + fmt(grp.By, 3), 'm');
+  A('Group', 'Block area Ab', 'Bx × By', '', fmt(grp.Ab, 3), 'm²');
+  A('Group', 'Block perimeter Pb', '2(Bx + By)', '', fmt(grp.Pb, 3), 'm');
+  A('Group', 'Block base resistance', 'cp·Nc·Ab (+ σ′v·Nq·Ab if granular)', '', fmt(grp.base), 'kN');
+  A('Group', 'Block side shear', 'Σ(cu,i·Pb·Li) (+ K·σ′v·tanφ·Pb·Li granular)', '', fmt(grp.shear), 'kN');
+  A('Group', 'Block failure Qug,b', 'base + side shear', fmt(grp.base) + ' + ' + fmt(grp.shear), fmt(grp.Qug_b), 'kN');
+  A('Group', 'Governing capacity Qug', 'min(Qug,i , Qug,b)  [per Failure Mode Check]', fmt(grp.Qug_i) + ' ; ' + fmt(grp.Qug_b), fmt(grp.Qug), 'kN');
+  A('Group', 'Safe group capacity', 'Qug / FOS', fmt(grp.Qug) + ' / ' + fmt(FOS), fmt(grp.Qgroup_safe), 'kN');
+  A('Efficiency', 'Converse–Labarre ηCL', EFF_INFO.cl.formula, 'D = ' + fmt(D) + ', s = ' + fmt(grp.s) + ', n1×n2 = ' + grp.dims.n1 + '×' + grp.dims.n2, fmt(grp.eta.cl*100, 2) + ' %', '');
+  A('Efficiency', 'Los Angeles ηLA', EFF_INFO.la.formula, '', fmt(grp.eta.la*100, 2) + ' %', '');
+  A('Efficiency', "Feld's ηF", EFF_INFO.feld.formula, '', fmt(grp.eta.feld*100, 2) + ' %', '');
+  A('Efficiency', 'Actual ηactual', 'Qug / (n·Qu)', fmt(grp.Qug) + ' / ' + fmt(grp.QuRaw), fmt(grp.eta.actual*100, 2) + ' %', '');
+  return rows;
+}
+
+function computeAll(S){
+  const cap = capacity(S, num(S.pile.L));
+  const grp = groupAnalysis(S, cap);
+  const rein = reinforcement(S, cap);
+  const audit = buildAudit(S, cap, grp, rein);
+  const P = has(S.group.P) ? +S.group.P : null;
+  const Peff = P === null ? null : P + grp.n*cap.Qneg;
+  const reasons = [];
+  let status;
+  if (P === null){ status = 'REVIEW'; reasons.push('No applied load entered — cannot compare with capacity.'); }
+  else if (Peff > grp.Qgroup_safe + 1e-9){ status = 'UNSAFE'; reasons.push('Applied load' + (cap.Qneg > 0 ? ' + downdrag' : '') + ' (' + fmt(Peff) + ' kN) exceeds safe group capacity (' + fmt(grp.Qgroup_safe) + ' kN).'); }
+  else { status = 'SAFE'; }
+  if (cap.rock){ if (status === 'SAFE') status = 'REVIEW'; reasons.push('Rock layer present — rock-socket capacity must be verified (IS 2911 / IS 6403, site-specific).'); }
+  if (cap.Qneg > 0 && status === 'SAFE') { status = 'REVIEW'; reasons.push('Negative skin friction present — verify downdrag load and settlement.'); }
+  return {cap, grp, rein, audit, P, Peff, status, reasons};
+}
+</script>
+<script>
+'use strict';
+/* =====================================================================
+   PILE·LOG v2 — UI: state, validation, wizard steps, persistence
+   ===================================================================== */
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const getPath = (o, p) => p.split('.').reduce((a, k) => a == null ? a : a[k], o);
+function setPath(o, p, v){ const ks = p.split('.'); let a = o; for (let i = 0; i < ks.length-1; i++) a = a[ks[i]]; a[ks[ks.length-1]] = v; }
+const today = () => new Date().toISOString().slice(0, 10);
+const LS_CUR = 'pilelog2.current', LS_DR = 'pilelog2.drafts', LS_TH = 'pilelog2.theme';
+const STEPS = ['Project','Pile','Soil','Group','Results'];
+const MAX_LAYERS = 20;
+
+const CODES = [
+  {v:'IS2911-1-1', l:'IS 2911:2010 Part 1 Sec 1 — Driven cast-in-situ piles', pile:'driven'},
+  {v:'IS2911-1-2', l:'IS 2911:2010 Part 1 Sec 2 — Bored cast-in-situ piles',  pile:'bored'},
+  {v:'IS2911-1-3', l:'IS 2911:2010 Part 1 Sec 3 — Driven precast piles',      pile:'precast'},
+  {v:'IS2911-1-4', l:'IS 2911:2010 Part 1 Sec 4 — Bored precast piles',       pile:'precast'},
+  {v:'IS2911-3',   l:'IS 2911:2010 Part 3 — Under-reamed piles',              pile:'underreamed'},
+  {v:'other',      l:'Other', pile:null}];
+const SHAPES = [{v:'circular',l:'Circular'},{v:'square',l:'Square'},{v:'rectangular',l:'Rectangular'},{v:'hsection',l:'H-Section'}];
+const PTYPES = [{v:'bored',l:'Bored'},{v:'driven',l:'Driven'},{v:'precast',l:'Precast'},{v:'screw',l:'Screw'},{v:'underreamed',l:'Under-reamed'}];
+const MATS = [{v:'concrete',l:'Concrete'},{v:'steel',l:'Steel'},{v:'timber',l:'Timber'},{v:'composite',l:'Composite'}];
+const ARRS = [{v:'square',l:'Square'},{v:'rectangular',l:'Rectangular'},{v:'staggered',l:'Staggered'},{v:'circular',l:'Circular'}];
+const EFFS = [{v:'cl',l:'Converse-Labarre'},{v:'la',l:'Los Angeles Group Action'},{v:'feld',l:"Feld's Rule"},{v:'actual',l:'Actual / Governing'}];
+const FMODES = [{v:'both',l:'Both (governing = minimum)'},{v:'individual',l:'Individual'},{v:'block',l:'Block'}];
+
+/* ----------------------------- STATE ----------------------------- */
+function defaultState(){
+  const S = {
+    v:2, step:1, example:false,
+    project:{name:'Untitled Project', boreholeId:'BH-01', location:'', gl:0, client:'', date:today(), code:'IS2911-1-2', engineer:''},
+    pile:{shape:'circular', type:'bored', material:'concrete', D:0.6, H:0.6, tf:0.02, hw:0.3, tw:0.012, L:12, cutoff:0, fck:30, steelPct:1.5, barDia:20, tieDia:10, tieSpacing:200},
+    soil:{gwt:2, method:'layered', layers:[]},
+    group:{n:4, arr:'square', n1:2, n2:2, s:1.8, fos:2.5, nc:9, effMethod:'cl', failMode:'both', P:null, H:50, applyEff:false, coords:[], coordsEdited:false}
+  };
+  S.soil.layers = [mkLayer('med_sand', 0, 6, 'bored'), mkLayer('stiff_clay', 6, 12, 'bored')];
+  S.group.coords = groupCoords(S.group, S.pile.D);
+  return S;
+}
+let state = defaultState(), RES = null, VAL = null, saveTimer = null;
+
+/* ----------------------------- VALIDATION ----------------------------- */
+function validate(S){
+  const E = [], W = [];
+  const e = (st, m) => E.push({step:st, msg:m}), w = (st, m) => W.push({step:st, msg:m});
+  const pr = S.project, p = S.pile, s = S.soil, g = S.group;
+  // Step 1
+  if (!String(pr.name || '').trim()) e(1, 'Project Name is required.');
+  if (!String(pr.boreholeId || '').trim()) e(1, 'Borehole ID is required.');
+  if (!has(pr.gl)) e(1, 'Ground Level (GL) is required.');
+  if (!pr.code) e(1, 'Design Code is required.');
+  if (pr.date && pr.date > today()) e(1, 'Date of Investigation cannot be in the future.');
+  // Step 2
+  const D = num(p.D), L = num(p.L);
+  if (!(D > 0)) e(2, 'Pile diameter / width D must be greater than 0.');
+  if (!(L > 0)) e(2, 'Pile length L must be greater than 0.');
+  if (!p.shape || !p.type || !p.material) e(2, 'Pile shape, type and material are required.');
+  if (p.shape === 'rectangular' && !(num(p.H) > 0)) e(2, 'Rectangular pile: depth H must be greater than 0.');
+  if (p.shape === 'hsection' && !(num(p.tf) > 0 && num(p.hw) > 0 && num(p.tw) > 0)) e(2, 'H-section: flange thickness, web depth and web thickness must be greater than 0.');
+  if (p.material === 'concrete' && !(num(p.fck) > 0)) e(2, 'Concrete grade fck is required.');
+  if (D > 0 && L/D > 40) w(2, 'High slenderness ratio (L/D = ' + fmt(L/D) + '); check buckling, lateral loads, and constructability.');
+  // Step 3
+  const ly = s.layers;
+  if (!ly.length) e(3, 'Add at least one soil layer.');
+  ly.forEach((l, i) => {
+    const nm = 'Layer ' + (i+1) + ': ';
+    if (!has(l.from) || !has(l.to)) e(3, nm + 'From and To depth are required.');
+    else {
+      if (!(l.to > l.from)) e(3, nm + 'thickness must be greater than zero (To must exceed From).');
+      if (i === 0 && Math.abs(l.from) > 1e-6) e(3, 'First layer must start at ground level (From = 0.00 m).');
+      if (i > 0 && has(ly[i-1].to) && Math.abs(l.from - ly[i-1].to) > 1e-6)
+        e(3, nm + (l.from < ly[i-1].to ? 'overlaps' : 'leaves a gap with') + ' the previous layer (previous ends at ' + fmt(ly[i-1].to) + ' m).');
+    }
+    if (!l.type) e(3, nm + 'soil type is required.');
+    if (l.cls !== 'rock' && !(num(l.gamma) > 0)) e(3, nm + 'unit weight γ must be greater than 0.');
+    if (l.cls === 'cohesive' && !has(l.cu)) e(3, nm + 'cohesion cu is required for cohesive soil.');
+    if (l.cls === 'cohesionless' && !has(l.phi)) e(3, nm + 'friction angle φ is required for cohesionless soil.');
+    if ((l.cls === 'mixed' || l.cls === 'special') && (!has(l.cu) || !has(l.phi))) e(3, nm + 'both cu and φ are required (enter 0 if not applicable).');
+    if (l.cls === 'rock' && (!has(l.ucs) || !has(l.rqd))) e(3, nm + 'rock parameters UCS and RQD are required.');
+    if (num(l.n) > 50) w(3, nm + 'SPT-N > 50: Possible refusal or rock; verify borehole log.');
+    if (l.cls === 'rock') w(3, nm + 'rock layer — capacity needs a rock-socket check (IS 2911 / IS 6403); formulas for clay/sand are NOT applied.');
+    if (l.cls === 'special') w(3, nm + 'filled / organic / expansive soil — possible negative skin friction; mark as downdrag layer if applicable.');
+    if (l.downdrag) w(3, nm + 'marked as downdrag layer: its shaft friction is treated as negative skin friction.');
+  });
+  const tot = ly.length && has(ly[ly.length-1].to) ? ly[ly.length-1].to : 0;
+  if (ly.length && D > 0 && L > 0){
+    if (tot < L - 1e-6) e(3, 'Total soil depth (' + fmt(tot) + ' m) is less than pile length (' + fmt(L) + ' m): depth mismatch by ' + fmt(L - tot) + ' m.');
+    else if (tot > L + 1e-6){ w(3, 'Depth mismatch with pile length by ' + fmt(tot - L) + ' m (layers below the pile tip are ignored).'); w(2, 'Pile length does not match borehole termination depth (' + fmt(tot) + ' m).'); }
+  }
+  if (!has(s.gwt)) w(3, 'Groundwater table depth is missing — all soil is treated as above the water table.');
+  if (s.method === 'average') w(3, 'Simplified Average Method selected — layer-by-layer resistance is NOT used.');
+  // Step 4
+  const n = Math.round(num(g.n)), n1 = Math.round(num(g.n1)), n2 = Math.round(num(g.n2));
+  if (!(n >= 1)) e(4, 'Number of piles n must be at least 1.');
+  if ((g.arr === 'square' || g.arr === 'rectangular') && (!(n1 >= 1) || !(n2 >= 1))) e(4, 'Piles in X and Y directions must each be at least 1.');
+  if (g.arr === 'staggered' && !(n1 >= 1)) e(4, 'Staggered group: piles per row (n1) must be at least 1.');
+  if (n > 1 && !(num(g.s) > 0)) e(4, 'Pile spacing s must be greater than 0.');
+  if (!(num(g.fos) > 0)) e(4, 'Factor of Safety must be greater than 0.');
+  if (!(num(g.nc) > 0)) e(4, 'Bearing capacity factor Nc must be greater than 0.');
+  if (!g.arr || !g.effMethod || !g.failMode) e(4, 'Arrangement, efficiency method and failure mode check are required.');
+  if (g.coords && g.coords.length && g.coords.length !== n && n >= 1) e(4, 'Pile coordinate table has ' + g.coords.length + ' piles but n = ' + n + '. Use "Regenerate layout".');
+  if (n > 1 && D > 0 && num(g.s) > 0){
+    const sd = num(g.s)/D;
+    if (sd < 2.5) w(4, 's/D = ' + fmt(sd) + ' is below 2.5 (minimum for end-bearing piles, IS 2911 cl. 6.6.1).');
+    else if (sd < 3.0 && friction(S)) w(4, 's/D = ' + fmt(sd) + ' is below 3.0 for friction piles (IS 2911 cl. 6.6.2).');
+  }
+  if (num(g.fos) > 0 && num(g.fos) < 2.5) w(4, 'FOS = ' + fmt(g.fos) + ' is below the IS 2911 minimum of 2.5 for static formulae.');
+  const ok = {}; [1,2,3,4].forEach(k => ok[k] = !E.some(x => x.step === k));
+  return {E, W, ok};
+}
+function friction(S){ // true when shaft friction carries ≥ 50 % of Qu
+  try { if (VAL && VAL.E.some(x => x.step === 2 || x.step === 3)) return false; const c = capacity(S, num(S.pile.L)); return c.Qu > 0 && c.Qs >= c.Qb; } catch(err){ return false; }
+}
+const stepOk = k => VAL ? VAL.ok[k] !== false : true;
+
+/* ----------------------------- TOAST / MODAL ----------------------------- */
+function toast(msg, kind){
+  const t = document.createElement('div'); t.className = 'toast ' + (kind || ''); t.textContent = msg;
+  $('#toasts').appendChild(t); setTimeout(() => t.remove(), 3800);
+}
+function openModal(html){ $('#mbox').innerHTML = html; $('#modal').classList.remove('hidden'); const f = $('#mbox button, #mbox input'); if (f) f.focus(); }
+function closeModal(){ $('#modal').classList.add('hidden'); }
+function askConfirm(msg){ return new Promise(res => { openModal('<h2>Please confirm</h2><p>' + esc(msg) + '</p><div class="toolbar"><button class="btn btn-pri" id="qOk">OK</button><button class="btn" id="qNo">Cancel</button></div>'); $('#qOk').onclick = () => { closeModal(); res(true); }; $('#qNo').onclick = () => { closeModal(); res(false); }; }); }
+function askText(msg, def){ return new Promise(res => { openModal('<h2>' + esc(msg) + '</h2><input id="qIn" type="text" value="' + esc(def || '') + '"><div class="toolbar" style="margin-top:12px"><button class="btn btn-pri" id="qOk">OK</button><button class="btn" id="qNo">Cancel</button></div>'); $('#qOk').onclick = () => { const v = $('#qIn').value; closeModal(); res(v); }; $('#qNo').onclick = () => { closeModal(); res(null); }; }); }
+
+/* ----------------------------- FIELD HELPERS ----------------------------- */
+function F(label, path, o){
+  o = o || {};
+  const v = getPath(state, path);
+  const id = 'f_' + path.replace(/\./g, '_');
+  const common = 'data-path="' + path + '" id="' + id + '"' + (o.ro ? ' readonly' : '') + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + (o.req ? ' required aria-required="true"' : '');
+  let ctrl;
+  if (o.opts) ctrl = '<select ' + common + '>' + o.opts.map(x => '<option value="' + esc(x.v) + '"' + (String(x.v) === String(v) ? ' selected' : '') + '>' + esc(x.l) + '</option>').join('') + '</select>';
+  else if (o.type === 'checkbox') ctrl = '<input type="checkbox" ' + common + (v ? ' checked' : '') + '>';
+  else if (o.type === 'textarea') ctrl = '<textarea rows="2" ' + common + '>' + esc(v) + '</textarea>';
+  else ctrl = '<input type="' + (o.type || 'number') + '" step="' + (o.step || 'any') + '" ' + common + ' value="' + (v === null || v === undefined ? '' : esc(v)) + '"' + (o.min !== undefined ? ' min="' + o.min + '"' : '') + '>';
+  const tip = o.tip || label;
+  if (o.type === 'checkbox') return '<label class="fld chk ' + (o.cls || '') + '" title="' + esc(tip) + '">' + ctrl + '<span>' + esc(label) + '</span></label>';
+  return '<label class="fld ' + (o.cls || '') + '" title="' + esc(tip) + '"><span class="lbl">' + esc(label) + (o.req ? ' <b class="req">*</b>' : '') + (o.unit ? ' <i class="unit">(' + esc(o.unit) + ')</i>' : '') + ' <span class="tip" aria-hidden="true">ⓘ</span></span>' + ctrl + (o.note ? '<span class="corr">' + esc(o.note) + '</span>' : '') + '</label>';
+}
+function soilOptions(sel){
+  return SOIL_LIB.map(g => '<optgroup label="' + esc(g.group) + '">' + g.items.map(t => '<option value="' + t.id + '"' + (t.id === sel ? ' selected' : '') + '>' + esc(t.label) + '</option>').join('') + '</optgroup>').join('');
+}
+function lerpColor(a, b, t){
+  const h = x => { const v = parseInt(x.slice(1), 16); return [(v>>16)&255, (v>>8)&255, v&255]; };
+  const pa = h(a), pb = h(b);
+  return 'rgb(' + [0,1,2].map(i => Math.round(pa[i] + (pb[i]-pa[i])*t)).join(',') + ')';
+}
+
+/* ----------------------------- SVG: GROUP LAYOUT ----------------------------- */
+function groupSVG(coords, D, o){
+  o = o || {};
+  const W = o.w || 520, H = o.h || 300, m = 40;
+  if (!coords.length) return '<svg viewBox="0 0 ' + W + ' ' + H + '"></svg>';
+  const xs = coords.map(p => p.x), ys = coords.map(p => p.y);
+  const minx = Math.min(...xs) - D/2, maxx = Math.max(...xs) + D/2, miny = Math.min(...ys) - D/2, maxy = Math.max(...ys) + D/2;
+  const sc = Math.min((W - 2*m)/Math.max(maxx-minx, 1e-6), (H - 2*m)/Math.max(maxy-miny, 1e-6));
+  const X = x => m + (x - minx)*sc, Y = y => m + (y - miny)*sc;
+  let sums = coords.map(() => 0), mx = 0;
+  if (o.heat) {
+    sums = coords.map((p, i) => coords.reduce((a, q, j) => i === j ? a : a + alphaF(Math.hypot(p.x-q.x, p.y-q.y)/Math.max(D, 1e-6)), 0));
+    mx = Math.max(...sums);
+  }
+  let out = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Pile group layout" style="max-height:' + (o.maxh || 340) + 'px">';
+  if (o.block) out += '<rect x="' + X(minx) + '" y="' + Y(miny) + '" width="' + (maxx-minx)*sc + '" height="' + (maxy-miny)*sc + '" fill="none" stroke="#7c3aed" stroke-width="2" stroke-dasharray="7 4"/><text x="' + (X(minx)) + '" y="' + (Y(miny)-8) + '" font-size="11" fill="#7c3aed" font-family="monospace">Block ' + fmt(maxx-minx) + ' × ' + fmt(maxy-miny) + ' m</text>';
+  coords.forEach((p, i) => {
+    const t = mx > 0 ? sums[i]/mx : 0.5;
+    const fill = o.heat ? (t < 0.5 ? lerpColor('#16a34a', '#facc15', t*2) : lerpColor('#facc15', '#dc2626', (t-0.5)*2)) : '#93c5fd';
+    const r = D/2*sc;
+    if (o.shape && o.shape !== 'circular') out += '<rect x="' + (X(p.x)-r) + '" y="' + (Y(p.y)-r) + '" width="' + 2*r + '" height="' + 2*r + '" fill="' + fill + '" stroke="#1e3a8a" stroke-width="1.5"/>';
+    else out += '<circle cx="' + X(p.x) + '" cy="' + Y(p.y) + '" r="' + r + '" fill="' + fill + '" stroke="#1e3a8a" stroke-width="1.5"/>';
+    out += '<text x="' + X(p.x) + '" y="' + (Y(p.y)+4) + '" text-anchor="middle" font-size="' + Math.max(8, Math.min(12, r*0.9)) + '" fill="#111" font-family="monospace">' + (o.heat ? sums[i].toFixed(2) : i+1) + '</text>';
+  });
+  if (o.heat) out += '<text x="8" y="16" font-size="10" fill="currentColor" font-family="monospace">interaction load index (green low → red high)</text>';
+  return out + '</svg>';
+}
+
+/* ----------------------------- LAYER CARD ----------------------------- */
+function layerCard(ly, i, N){
+  const P = 'soil.layers.' + i + '.', c = ly.cls;
+  const coh = COH_CLS.includes(c), gran = GRAN_CLS.includes(c), rock = c === 'rock';
+  const cr = k => (ly.corr && ly.corr[k]) || '';
+  let body = F('Soil Description', P + 'desc', {type:'text', cls:'span2', tip:'Free-text description from the borehole log'})
+    + F('From Depth', P + 'from', {unit:'m', step:'0.01', ro:i > 0, req:1, tip:i > 0 ? 'Automatically equals the previous layer\'s To depth' : 'First layer must start at ground level (0.00 m)'})
+    + F('To Depth', P + 'to', {unit:'m', step:'0.01', req:1, tip:'Depth of layer bottom below ground level'})
+    + F('Thickness', P + 'thk', {unit:'m', step:'0.01', tip:'= To − From. Editing it moves the To depth and shifts all layers below.'});
+  if (!rock) body += F('SPT-N Value', P + 'n', {unit:'blows/30 cm', tip:'Standard penetration resistance (corrected N if available)'})
+    + F('Unit Weight γ', P + 'gamma', {unit:'kN/m³', step:'0.1', req:1, tip:'Bulk / saturated unit weight. Below the water table γ′ = γ − 9.81 is used automatically.'});
+  if (coh) body += F(c === 'cohesive' ? 'Undrained Strength cu' : 'Cohesion c / cu', P + 'cu', {unit:'kPa', req:1, note:cr('cu'), tip:'Undrained shear strength (cohesive) or cohesion intercept (mixed)'})
+    + F('Adhesion Factor α', P + 'alpha', {step:'0.01', note:cr('alpha'), tip:'Shaft adhesion factor α (Annex B-2, Fig. 2). SPT autofill adopts 0.45.'})
+    + F('Base Cohesion cp', P + 'cp', {unit:'kPa', ph:'= cu', tip:'Cohesion at the pile base, if different from cu (used only when this layer is at the pile tip)'});
+  if (gran) body += F('Friction Angle φ', P + 'phi', {unit:'°', step:'0.1', req:1, note:cr('phi'), tip:'Effective angle of internal friction'})
+    + F('Earth Pressure Coeff. K', P + 'K', {step:'0.05', note:cr('K'), tip:'Coefficient of earth pressure Ki (Note 3: 1–2 driven; ~1.0 bored)'})
+    + F('Pile–Soil Friction δ', P + 'delta', {unit:'°', step:'0.1', note:cr('delta'), tip:'Angle of wall friction; Note 4 allows δ = φ'});
+  if (rock) body += F('UCS', P + 'ucs', {unit:'MPa', req:1, tip:'Unconfined compressive strength of intact rock'})
+    + F('RQD', P + 'rqd', {unit:'%', req:1, tip:'Rock quality designation'})
+    + F('Socket shear τ (user)', P + 'tau', {unit:'kPa', ph:'optional', tip:'Verified allowable/ultimate socket shear resistance from a rock-socket design (not computed here)'})
+    + F('Rock end bearing qb (user)', P + 'qb', {unit:'kPa', ph:'optional', tip:'Verified rock end-bearing pressure (not computed here)'});
+  if (c === 'special') body += F('Downdrag layer (negative skin friction)', P + 'downdrag', {type:'checkbox', cls:'span2', tip:'Shaft friction in this layer is counted as negative skin friction, not as resistance'});
+  body += F('Remarks', P + 'remarks', {type:'text', cls:rock || c === 'special' ? 'span2' : 'span4'});
+  const note = rock ? '<div class="msg warn" style="margin-top:8px">⚠ Rock: clay/sand formulas are not applied. Enter a verified socket τ and/or qb to include rock resistance; the design status will be REVIEW REQUIRED.</div>' : '';
+  const note2 = c === 'special' ? '<div class="msg warn" style="margin-top:8px">⚠ Possible negative skin friction / unreliable parameters — verify with site-specific data.</div>' : '';
+  return '<div class="lcard cls-' + c + '" data-i="' + i + '"><div class="lhead"><span class="idx">' + (i+1) + '</span>'
+    + '<select data-path="' + P + 'type" aria-label="Soil type, layer ' + (i+1) + '">' + soilOptions(ly.type) + '</select>'
+    + (rock ? '' : '<button type="button" class="btn btn-sm" data-act="spt" data-i="' + i + '" title="Auto-fill from SPT-N">⚡ From SPT-N</button>')
+    + '<button type="button" class="btn btn-sm" data-act="dup" data-i="' + i + '" title="Duplicate layer" aria-label="Duplicate layer ' + (i+1) + '">⧉</button>'
+    + '<button type="button" class="btn btn-sm" data-act="up" data-i="' + i + '" ' + (i === 0 ? 'disabled' : '') + ' title="Move up" aria-label="Move layer up">▲</button>'
+    + '<button type="button" class="btn btn-sm" data-act="down" data-i="' + i + '" ' + (i === N-1 ? 'disabled' : '') + ' title="Move down" aria-label="Move layer down">▼</button>'
+    + '<button type="button" class="btn btn-sm btn-danger" data-act="del" data-i="' + i + '" title="Delete layer" aria-label="Delete layer ' + (i+1) + '">✕</button></div>'
+    + '<div class="grid g4">' + body + '</div>' + note + note2 + '</div>';
+}
+
+/* ----------------------------- STEP RENDERERS ----------------------------- */
+function step1(){
+  return '<section class="card"><h2>① Project Information</h2><p class="sub">Fields marked <b>*</b> are mandatory. Everything autosaves every 10 seconds.</p><div class="grid g3">'
+    + F('Project Name', 'project.name', {type:'text', req:1, tip:'Name of the project / structure'})
+    + F('Borehole ID', 'project.boreholeId', {type:'text', req:1, tip:'Borehole / trial-pit reference'})
+    + F('Location', 'project.location', {type:'text'})
+    + F('Ground Level, GL', 'project.gl', {unit:'m', req:1, step:'0.01', tip:'Reference ground level. All soil depths are measured below GL.'})
+    + F('Client', 'project.client', {type:'text'})
+    + F('Date of Investigation', 'project.date', {type:'date', tip:'Cannot be in the future'})
+    + F('Design Code', 'project.code', {req:1, opts:CODES.map(c => ({v:c.v, l:c.l})), tip:'Selecting a code suggests the matching pile type in Step 2'})
+    + F('Engineer Name', 'project.engineer', {type:'text'})
+    + '</div><div class="msgs" id="msgs"></div></section>'
+    + '<section class="card"><h3>Quick start</h3><p class="sub">The app opens with a working 2-layer profile, so you can press <b>Calculate</b> straight away — or load the verification case.</p>'
+    + '<div class="toolbar"><button class="btn btn-pri" data-act="example">⚗ Load Example (verification test case)</button><button class="btn" data-act="newproj">✦ New blank project</button></div></section>';
+}
+function step2(){
+  const p = state.pile;
+  return '<section class="card"><h2>② Pile Geometry</h2><p class="sub">Live area, perimeter and slenderness update as you type.</p><div class="grid g3">'
+    + F('Pile Shape', 'pile.shape', {opts:SHAPES, req:1})
+    + F('Pile Type', 'pile.type', {opts:PTYPES, req:1, tip:'Drives default earth pressure coefficient K (driven/precast 1.5, bored 1.0)'})
+    + F('Pile Material', 'pile.material', {opts:MATS, req:1})
+    + F(p.shape === 'hsection' ? 'Flange width bf' : (p.shape === 'circular' ? 'Diameter D' : 'Width B / D'), 'pile.D', {unit:'m', step:'0.01', req:1, tip:'Diameter (circular) or width (other shapes)'})
+    + (p.shape === 'rectangular' ? F('Depth H', 'pile.H', {unit:'m', step:'0.01', req:1}) : '')
+    + (p.shape === 'hsection' ? F('Flange thickness tf', 'pile.tf', {unit:'m', step:'0.001', req:1}) + F('Web depth hw', 'pile.hw', {unit:'m', step:'0.01', req:1}) + F('Web thickness tw', 'pile.tw', {unit:'m', step:'0.001', req:1}) : '')
+    + F('Pile Length L', 'pile.L', {unit:'m', step:'0.1', req:1})
+    + F('Cut-off Level', 'pile.cutoff', {unit:'m', step:'0.01', tip:'Level at which the pile is cut off (informational)'})
+    + (p.material === 'concrete' ? F('Concrete grade fck', 'pile.fck', {opts:[25,30,35,40].map(x => ({v:x, l:'M' + x})), tip:'Characteristic cube strength (min M25, cl. 7.3.3)'}) : '')
+    + '</div><div class="derived">'
+    + '<div><span>Area Ap</span><b id="dAp">—</b></div><div><span>Shaft perimeter Ps</span><b id="dPs">—</b></div><div><span>Slenderness L/D</span><b id="dLD">—</b></div><div><span>Pile tip level</span><b id="dTip">—</b></div></div>'
+    + '<div class="msgs" id="msgs"></div></section>'
+    + (p.material === 'concrete' ? '<section class="card"><h3>Reinforcement design inputs (concrete piles)</h3><div class="grid g4">'
+      + F('Target steel %', 'pile.steelPct', {step:'0.1', unit:'% of Ap', tip:'Minimum 0.4 % (cl. 6.11.1)'})
+      + F('Main bar Ø', 'pile.barDia', {opts:[12,16,20,25,32].map(x => ({v:x, l:x + ' mm'}))})
+      + F('Tie / spiral Ø', 'pile.tieDia', {opts:[8,10,12].map(x => ({v:x, l:x + ' mm'}))})
+      + F('Tie spacing', 'pile.tieSpacing', {unit:'mm', tip:'Not less than 150 mm (cl. 6.11.4)'}) + '</div></section>' : '');
+}
+function step3(){
+  const L = state.soil.layers, N = L.length;
+  return '<section class="card"><h2>③ Soil Profile (layer-wise, up to ' + MAX_LAYERS + ' layers)</h2><p class="sub">Depths are below GL. Each layer starts where the previous one ends — edit <b>To depth</b> or <b>Thickness</b> and lower layers shift automatically.</p>'
+    + '<div class="grid g3" style="margin-bottom:12px">' + F('Groundwater Table Depth', 'soil.gwt', {unit:'m', step:'0.1', tip:'Depth of GWT below GL; leave blank if not encountered'})
+    + F('Calculation method', 'soil.method', {opts:[{v:'layered', l:'Layer-by-layer (recommended)'}, {v:'average', l:'Simplified Average Method'}], tip:'Layer-by-layer uses each layer\'s own parameters. The average method collapses all layers into one.'}) + '<div></div></div>'
+    + '<div class="toolbar"><button class="btn btn-pri" data-act="add">+ Add Soil Layer</button><button class="btn" data-act="csvin">⬆ Import from CSV</button><button class="btn" data-act="csvtpl">⬇ CSV template</button><button class="btn" data-act="defaults">Use Defaults</button><button class="btn" data-act="fit">Fit last layer to pile length</button><button class="btn btn-danger" data-act="clear">Clear All</button></div>'
+    + '<div id="depthSummary" class="msg info"></div><div id="layerList" style="margin-top:12px">' + L.map((ly, i) => layerCard(ly, i, N)).join('') + '</div>'
+    + (N === 0 ? '<div class="msg info">No layers yet — press <b>+ Add Soil Layer</b> or <b>Use Defaults</b>.</div>' : '')
+    + '<div class="msgs" id="msgs"></div></section>';
+}
+function step4(){
+  const g = state.group, grid = g.arr === 'square' || g.arr === 'rectangular';
+  return '<section class="card"><h2>④ Pile Group Configuration</h2><div class="grid g3">'
+    + F('Arrangement', 'group.arr', {opts:ARRS, req:1})
+    + (grid ? F('Piles in X direction n1', 'group.n1', {step:'1', req:1, min:1}) + F('Piles in Y direction n2', 'group.n2', {step:'1', req:1, min:1})
+            : F(g.arr === 'staggered' ? 'Piles per row n1' : 'n1 (not used)', 'group.n1', {step:'1', min:1}) + '<div></div>')
+    + F('Number of Piles n', 'group.n', {step:'1', req:1, ro:grid, min:1, tip:grid ? 'n = n1 × n2' : 'Enter directly for staggered / circular groups'})
+    + F('Pile Spacing s', 'group.s', {unit:'m', step:'0.05', req:1, tip:'Centre-to-centre spacing'})
+    + F('Spacing Ratio s/D', 'group.sd', {ro:true, tip:'Auto-calculated'})
+    + F('Factor of Safety FOS', 'group.fos', {step:'0.1', req:1, tip:'IS 2911 minimum 2.5 for static formulae'})
+    + F('Bearing Capacity Factor Nc', 'group.nc', {step:'0.1', req:1, tip:'Nc = 9 for deep foundations in clay'})
+    + F('Efficiency Method', 'group.effMethod', {opts:EFFS, req:1})
+    + F('Failure Mode Check', 'group.failMode', {opts:FMODES})
+    + F('Applied Vertical Load P (group)', 'group.P', {unit:'kN', ph:'optional', tip:'Total vertical load on the group; enables SAFE / UNSAFE status'})
+    + F('Lateral Load H (for p–y, M, V)', 'group.H', {unit:'kN', tip:'Lateral load per pile head, used in the lateral analysis tab'})
+    + F('Apply η to individual-failure capacity', 'group.applyEff', {type:'checkbox', cls:'span3', tip:'Off (default): Qug,i = n·Qu as per the standard block/individual check. On: Qug,i = η·n·Qu (conservative).'})
+    + '</div><div class="msg info" id="effInfo" style="margin-top:10px"></div></section>'
+    + '<section class="card"><div class="toolbar"><h3 style="margin:0;flex:1">Layout sketch</h3><button class="btn btn-sm" data-act="regen">↻ Regenerate layout</button></div><div class="svgbox" id="groupSketch"></div>'
+    + (!grid ? '<div class="scroll" style="margin-top:10px"><table class="t"><thead><tr><th>Pile</th><th>x (m)</th><th>y (m)</th></tr></thead><tbody id="coordBody"></tbody></table></div>' : '')
+    + '<div class="msgs" id="msgs"></div></section>';
+}
+function renderCoordTable(){
+  const tb = $('#coordBody'); if (!tb) return;
+  tb.innerHTML = state.group.coords.map((p, i) => '<tr><td>' + (i+1) + '</td><td><input type="number" step="0.01" data-path="group.coords.' + i + '.x" value="' + p.x + '"></td><td><input type="number" step="0.01" data-path="group.coords.' + i + '.y" value="' + p.y + '"></td></tr>').join('');
+  $$('[data-path]', tb).forEach(bindOne);
+}
+
+/* ----------------------------- RENDER / NAV ----------------------------- */
+function render(){
+  $('#hdrProject').textContent = state.project.name || 'Untitled Project';
+  const k = state.step, c = $('#stepContent');
+  if (k === 1) c.innerHTML = step1();
+  else if (k === 2) c.innerHTML = step2();
+  else if (k === 3) c.innerHTML = step3();
+  else if (k === 4) c.innerHTML = step4();
+  else { c.innerHTML = renderResultsShell(); }
+  $$('[data-path]', c).forEach(bindOne);
+  VAL = validate(state);
+  updateDerived(); updateMsgs(); renderFooter(); renderStepper();
+  if (k === 4) renderCoordTable();
+  if (k === 5) initResults();
+  window.scrollTo({top:0});
+}
+function bindOne(el){
+  const ev = (el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'date') ? 'change' : 'input';
+  el.addEventListener(ev, onField);
+}
+function refresh(){
+  VAL = validate(state); updateDerived(); updateMsgs(); renderFooter(); renderStepper();
+  $('#hdrProject').textContent = state.project.name || 'Untitled Project';
+  $$('#stepContent [required]').forEach(el => el.classList.toggle('bad', el.value === ''));
+}
+function renderStepper(){
+  $('#stepper').innerHTML = STEPS.map((nm, i) => {
+    const k = i + 1, done = k < state.step && (k > 4 || stepOk(k)), allowed = k <= state.step || [1,2,3,4].filter(x => x < k).every(stepOk);
+    return '<button data-go="' + k + '" class="' + (k === state.step ? 'active ' : '') + (done ? 'done' : '') + '" ' + (allowed ? '' : 'disabled') + ' aria-current="' + (k === state.step ? 'step' : 'false') + '"><b>' + (done ? '✓' : k) + '</b>' + nm + '</button>';
+  }).join('');
+}
+function renderFooter(){
+  const k = state.step;
+  $('#stepLabel').textContent = 'Step ' + k + ' of 5 — ' + STEPS[k-1];
+  $('#pbarFill').style.width = (k*20) + '%';
+  $('#btnBack').disabled = k === 1;
+  $('#btnNext').classList.toggle('hidden', k === 5);
+  $('#btnNext').disabled = k < 5 && !stepOk(k);
+  $('#btnCalc').disabled = ![1,2,3,4].every(stepOk);
+}
+function updateMsgs(){
+  const box = $('#msgs'); if (!box) return;
+  const k = state.step;
+  const E = VAL.E.filter(x => x.step === k), W = VAL.W.filter(x => x.step === k);
+  let h = E.map(x => '<div class="msg err" role="alert">⛔ <b>Error:</b> ' + esc(x.msg) + '</div>').join('') + W.map(x => '<div class="msg warn">⚠ ' + esc(x.msg) + '</div>').join('');
+  if (!E.length && k < 5) h += '<div class="msg ok">✓ Step ' + k + ' is valid — press Next.</div>';
+  box.innerHTML = h;
+}
+function updateDerived(){
+  const k = state.step, p = state.pile;
+  if (k === 2){
+    const pp = pileProps(p), D = num(p.D), L = num(p.L);
+    const set = (id, t) => { const e = $(id); if (e) e.textContent = t; };
+    set('#dAp', fmt(pp.Ap, 4) + ' m²'); set('#dPs', fmt(pp.Ps, 3) + ' m'); set('#dLD', D > 0 ? fmt(L/D) : '—');
+    set('#dTip', fmt(num(state.project.gl) - L) + ' m');
+  }
+  if (k === 3){
+    const L = state.soil.layers, tot = L.length && has(L[L.length-1].to) ? L[L.length-1].to : 0, len = num(p.L), d = tot - len;
+    const e = $('#depthSummary');
+    if (e) e.innerHTML = '<b>Total Depth Entered: ' + fmt(tot) + ' m</b> &nbsp;|&nbsp; Pile length: ' + fmt(len) + ' m &nbsp;|&nbsp; ' + (Math.abs(d) < 1e-6 ? '✓ Matches pile length' : '⚠ Depth mismatch with pile length by ' + fmt(Math.abs(d)) + ' m');
+  }
+  if (k === 4){
+    const g = state.group, D = num(p.D);
+    const sd = $('#f_group_sd'); if (sd) sd.value = D > 0 && num(g.s) > 0 ? fmt(num(g.s)/D) : '';
+    const ei = $('#effInfo'); if (ei){ const x = EFF_INFO[g.effMethod]; ei.innerHTML = '<b>' + x.name + '</b><br><span class="mono">' + esc(x.formula) + '</span><br><i>Applicability:</i> ' + esc(x.use); }
+    const sk = $('#groupSketch'); if (sk) sk.innerHTML = groupSVG(g.coords, D, {shape:p.shape, block:true});
+  }
+}
+function goStep(k){
+  if (k === state.step) return;
+  if (k === 5){ if ([1,2,3,4].every(stepOk)) doCalculate(); else toast('Fix errors in Steps 1–4 first.', 'err'); return; }
+  state.step = k; render(); scheduleSave();
+}
+function doCalculate(){
+  VAL = validate(state);
+  if (![1,2,3,4].every(k => VAL.ok[k])){ toast('Fix the validation errors before calculating.', 'err'); return; }
+  try {
+    RES = computeAll(state); if (state.step !== 5) resTab = 'summary'; state.step = 5; render(); toast('Calculation complete.', 'ok'); saveCurrent();
+  } catch (err){ console.error(err); toast('Calculation error: ' + err.message, 'err'); }
+}
+
+/* ----------------------------- FIELD CHANGE HANDLING ----------------------------- */
+function regenCoords(){ state.group.coords = groupCoords(state.group, num(state.pile.D)); state.group.coordsEdited = false; }
+function syncGroupN(){ const g = state.group; if (g.arr === 'square' || g.arr === 'rectangular') g.n = Math.max(1, Math.round(num(g.n1, 1)))*Math.max(1, Math.round(num(g.n2, 1))); }
+function onField(ev){
+  const el = ev.target, path = el.dataset.path;
+  let v;
+  if (el.type === 'checkbox') v = el.checked; else if (el.type === 'number') v = el.value === '' ? null : parseFloat(el.value); else v = el.value;
+  RES = null; state.example = false;
+  let m;
+  if ((m = path.match(/^soil\.layers\.(\d+)\.type$/))){ changeLayerType(+m[1], v); return; }
+  setPath(state, path, v);
+  if ((m = path.match(/^soil\.layers\.(\d+)\.(to|thk|from)$/))) layerDepthEdit(+m[1], m[2], el);
+  if (path === 'project.code'){ const c = CODES.find(x => x.v === v); if (c && c.pile && state.pile.type !== c.pile){ state.pile.type = c.pile; pileTypeChanged(); toast('Pile type set to "' + c.pile + '" to match the design code.'); } }
+  if (path === 'pile.type') pileTypeChanged();
+  if (/^group\.coords\.\d+\.[xy]$/.test(path)) state.group.coordsEdited = true;
+  if (/^group\.(arr|n1|n2|n|s)$/.test(path)){ syncGroupN(); regenCoords(); if (path === 'group.arr' || path === 'group.n1' || path === 'group.n2') { if (path === 'group.arr') { render(); scheduleSave(); return; } } }
+  if (/^pile\.(shape|material)$/.test(path)){ render(); scheduleSave(); return; }
+  if (path === 'group.n1' || path === 'group.n2'){ const n = $('#f_group_n'); if (n) n.value = state.group.n; }
+  if (/^group\.(n|n1|n2|s)$/.test(path) && state.step === 4) renderCoordTable();
+  refresh(); scheduleSave();
+}
+function pileTypeChanged(){
+  const Kd = KDEF(state.pile.type);
+  state.soil.layers.forEach(l => { if (l.corr && l.corr.K && GRAN_CLS.includes(l.cls) && l.cls !== 'special') { l.K = Kd; l.corr.K = 'K = ' + Kd + (Kd === 1.5 ? ' (driven)' : ' (bored)'); } });
+  const c = CODES.find(x => x.v === state.project.code);
+  if (state.step === 2) { render(); }
+}
+function changeLayerType(i, typeId){
+  const ly = state.soil.layers[i], t = SOIL_BY_ID[typeId], prev = SOIL_BY_ID[ly.type];
+  if (!ly.desc || (prev && ly.desc === prev.label)) ly.desc = t.label;
+  ly.type = typeId; applyTypeDefaults(ly, t, state.pile.type);
+  render(); toast('Layer ' + (i+1) + ': defaults for "' + t.label + '" applied (all values editable).'); scheduleSave();
+}
+function reflowLayers(){
+  const L = state.soil.layers;
+  for (let k = 1; k < L.length; k++){
+    if (!has(L[k-1].to)) break;
+    L[k].from = L[k-1].to;
+    if (has(L[k].thk)) L[k].to = +(L[k].from + L[k].thk).toFixed(4);
+  }
+}
+function layerDepthEdit(i, f, el){
+  const L = state.soil.layers, ly = L[i];
+  if (f === 'to' && has(ly.to) && has(ly.from)) ly.thk = +(ly.to - ly.from).toFixed(4);
+  else if (f === 'thk' && has(ly.thk) && has(ly.from)) ly.to = +(ly.from + ly.thk).toFixed(4);
+  else if (f === 'from' && has(ly.from) && has(ly.thk)) ly.to = +(ly.from + ly.thk).toFixed(4);
+  reflowLayers();
+  L.forEach((l, k) => ['from', 'to', 'thk'].forEach(fld => { const e = $('#f_soil_layers_' + k + '_' + fld); if (e && e !== el && document.activeElement !== e) e.value = has(l[fld]) ? l[fld] : ''; }));
+}
+
+/* ----------------------------- LAYER ACTIONS ----------------------------- */
+function addLayer(){
+  const L = state.soil.layers;
+  if (L.length >= MAX_LAYERS){ toast('Maximum ' + MAX_LAYERS + ' layers reached.', 'warn'); return; }
+  const last = L[L.length-1], from = last ? num(last.to) : 0, tid = last && SOIL_BY_ID[last.type] ? last.type : 'med_sand';
+  L.push(mkLayer(tid, from, from + 2, state.pile.type));
+  RES = null; render(); scheduleSave();
+  const cards = $$('.lcard'); if (cards.length){ const lc = cards[cards.length-1]; lc.scrollIntoView({behavior:'smooth', block:'center'}); const t = $('input:not([readonly])', lc); if (t) t.focus(); }
+}
+function layerAction(act, i){
+  const L = state.soil.layers; RES = null; state.example = false;
+  if (act === 'dup'){ if (L.length >= MAX_LAYERS) return toast('Maximum ' + MAX_LAYERS + ' layers reached.', 'warn'); const c = JSON.parse(JSON.stringify(L[i])); c.id = uid(); L.splice(i+1, 0, c); reflowLayers(); }
+  else if (act === 'del'){ L.splice(i, 1); if (L.length){ if (i === 0) L[0].from = 0, L[0].to = +(L[0].from + num(L[0].thk)).toFixed(4); reflowLayers(); } }
+  else if (act === 'up' && i > 0){ [L[i-1], L[i]] = [L[i], L[i-1]]; L[0].from = 0; L[0].to = +(num(L[0].thk)).toFixed(4); reflowLayers(); }
+  else if (act === 'down' && i < L.length-1){ [L[i+1], L[i]] = [L[i], L[i+1]]; L[0].from = 0; L[0].to = +(num(L[0].thk)).toFixed(4); reflowLayers(); }
+  else if (act === 'spt'){ if (!applySPT(L[i], state.pile.type)) { toast('Enter an SPT-N value first (not applicable to rock).', 'warn'); return; } toast('Layer ' + (i+1) + ': auto-filled from SPT-N (correlations shown under each field; all editable).', 'ok'); }
+  render(); scheduleSave();
+}
+function useDefaults(){
+  const Lp = num(state.pile.L, 12), half = +(Lp/2).toFixed(2);
+  state.soil.layers = [mkLayer('med_sand', 0, half, state.pile.type), mkLayer('stiff_clay', half, Lp, state.pile.type)];
+  state.soil.gwt = 2; RES = null; render(); toast('Default 2-layer profile loaded.', 'ok'); scheduleSave();
+}
+async function clearLayers(){ if (!(await askConfirm('Remove all soil layers?'))) return; state.soil.layers = []; RES = null; render(); scheduleSave(); }
+function fitLast(){
+  const L = state.soil.layers; if (!L.length) return;
+  const last = L[L.length-1]; last.to = num(state.pile.L); last.thk = +(last.to - last.from).toFixed(4); RES = null; render(); scheduleSave();
+}
+
+/* ----------------------------- CSV IMPORT / EXPORT ----------------------------- */
+const CSV_HEAD = ['Description','From_Depth_m','To_Depth_m','Soil_Type','SPT_N','Unit_Weight_kN_m3','Cohesion_kPa','Friction_Angle_deg','Adhesion_alpha','K','Pile_Soil_Friction_deg','GWT_Depth_m','Remarks'];
+function parseCSV(text){
+  const rows = []; let cur = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (q){ if (c === '"'){ if (text[i+1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { cur.push(f); f = ''; }
+    else if (c === '\n' || c === '\r'){ if (c === '\r' && text[i+1] === '\n') i++; cur.push(f); f = ''; if (cur.some(x => x.trim() !== '')) rows.push(cur); cur = []; }
+    else f += c;
+  }
+  cur.push(f); if (cur.some(x => x.trim() !== '')) rows.push(cur);
+  return rows;
+}
+const normName = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+function matchSoilType(s){
+  const q = normName(s); if (!q) return null;
+  for (const g of SOIL_LIB) for (const t of g.items){ if (normName(t.id) === q || normName(t.label) === q || normName(t.label.replace(/\(.*\)/, '')) === q) return t; }
+  return null;
+}
+function importCSV(text){
+  const rows = parseCSV(text);
+  if (rows.length < 2){ openModal('<h2>CSV import</h2><div class="msg err">The file has no data rows.</div><div class="toolbar"><button class="btn" onclick="closeModal()">Close</button></div>'); return; }
+  const head = rows[0].map(normName), col = n => head.indexOf(normName(n));
+  const missing = ['From_Depth_m', 'To_Depth_m', 'Soil_Type'].filter(n => col(n) < 0);
+  if (missing.length){ openModal('<h2>CSV import</h2><div class="msg err">Missing required column(s): ' + esc(missing.join(', ')) + '</div><div class="toolbar"><button class="btn" onclick="closeModal()">Close</button></div>'); return; }
+  const errs = [], layers = []; let gwt = null; let prevTo = 0;
+  rows.slice(1).forEach((r, idx) => {
+    const rn = idx + 2, get = n => { const c = col(n); return c >= 0 ? String(r[c] ?? '').trim() : ''; };
+    const numOrNull = (n, label, req) => { const s = get(n); if (s === ''){ if (req) errs.push('Row ' + rn + ': ' + label + ' is required.'); return null; } const x = parseFloat(s); if (isNaN(x)){ errs.push('Row ' + rn + ': ' + label + ' "' + s + '" is not a number.'); return null; } return x; };
+    const from = numOrNull('From_Depth_m', 'From_Depth_m', true), to = numOrNull('To_Depth_m', 'To_Depth_m', true);
+    const t = matchSoilType(get('Soil_Type'));
+    if (!t) errs.push('Row ' + rn + ': Soil_Type "' + get('Soil_Type') + '" is not recognised (use a name from the soil-type list).');
+    if (from !== null && to !== null){
+      if (!(to > from)) errs.push('Row ' + rn + ': To_Depth must be greater than From_Depth.');
+      if (idx === 0 && Math.abs(from) > 1e-6) errs.push('Row ' + rn + ': first layer must start at 0.');
+      if (idx > 0 && Math.abs(from - prevTo) > 1e-6) errs.push('Row ' + rn + ': From_Depth (' + from + ') does not match previous To_Depth (' + prevTo + ').');
+      prevTo = to;
+    }
+    const n = numOrNull('SPT_N', 'SPT_N'), gam = numOrNull('Unit_Weight_kN_m3', 'Unit_Weight_kN_m3'), cu = numOrNull('Cohesion_kPa', 'Cohesion_kPa'), phi = numOrNull('Friction_Angle_deg', 'Friction_Angle_deg'), al = numOrNull('Adhesion_alpha', 'Adhesion_alpha'), K = numOrNull('K', 'K'), dl = numOrNull('Pile_Soil_Friction_deg', 'Pile_Soil_Friction_deg'), g2 = numOrNull('GWT_Depth_m', 'GWT_Depth_m');
+    if (g2 !== null && gwt === null) gwt = g2;
+    if (t && from !== null && to !== null){
+      const ly = mkLayer(t.id, from, to, state.pile.type);
+      if (get('Description')) ly.desc = get('Description');
+      if (n !== null) ly.n = n; if (gam !== null) ly.gamma = gam; if (cu !== null) ly.cu = cu; if (phi !== null) ly.phi = phi;
+      if (al !== null) ly.alpha = al; if (K !== null) ly.K = K; if (dl !== null) ly.delta = dl; ly.remarks = get('Remarks');
+      if (phi !== null && dl === null && GRAN_CLS.includes(ly.cls)) ly.delta = phi;
+      ly.corr = {};
+      layers.push(ly);
+    }
+  });
+  if (layers.length > MAX_LAYERS) errs.push('Too many layers (' + layers.length + '); maximum is ' + MAX_LAYERS + '.');
+  if (errs.length){
+    openModal('<h2>CSV import — ' + errs.length + ' problem(s) found</h2><p>No data was imported. Fix these rows and try again:</p><div class="msgs">' + errs.map(x => '<div class="msg err">' + esc(x) + '</div>').join('') + '</div><div class="toolbar" style="margin-top:12px"><button class="btn" onclick="closeModal()">Close</button></div>');
+    return;
+  }
+  state.soil.layers = layers; if (gwt !== null) state.soil.gwt = gwt; RES = null; state.example = false;
+  render(); toast('Imported ' + layers.length + ' soil layer(s) from CSV.', 'ok'); scheduleSave();
+}
+function csvEscape(s){ s = String(s ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function layersToCSV(){
+  const lines = [CSV_HEAD.join(',')];
+  state.soil.layers.forEach(l => lines.push([l.desc, l.from, l.to, SOIL_BY_ID[l.type] ? SOIL_BY_ID[l.type].label : l.type, l.n ?? '', l.gamma ?? '', l.cu ?? '', l.phi ?? '', l.alpha ?? '', l.K ?? '', l.delta ?? '', state.soil.gwt ?? '', l.remarks].map(csvEscape).join(',')));
+  return lines.join('\n');
+}
+function csvTemplate(){
+  return CSV_HEAD.join(',') + '\n' + 'Brown silty sand,0,4,Silty Sand,14,18.5,0,30,,1.0,30,2.0,Fill removed\n' + 'Stiff grey clay,4,9,Stiff Clay (N = 8–15),12,18,120,0,0.45,,,,\n' + 'Dense sand,9,12,Dense Sand (N = 30–50),40,19.5,0,39,,1.0,39,,\n';
+}
+async function download(name, data, mime){
+  const b = (data instanceof Blob) ? data : new Blob([data], {type:mime || 'text/plain'});
+  let dl = null;
+  try { if (window.claude && window.claude.use) dl = await window.claude.use('downloads'); } catch(e){ dl = null; }
+  if (dl){
+    try { await dl.save({filename:name, data:b}); return true; }
+    catch(e){ if (!(e && e.code === 'declined')) toast('Download failed: ' + ((e && e.message) || e), 'err'); return false; }
+  }
+  if (window.claude){ toast('Downloads are not available in this view.', 'warn'); return false; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  return true;
+}
+
+/* ----------------------------- PERSISTENCE ----------------------------- */
+function snapshot(){ return JSON.parse(JSON.stringify(state)); }
+function mergeState(saved){
+  const d = defaultState(), S = Object.assign({}, d, saved);
+  ['project', 'pile', 'soil', 'group'].forEach(k => S[k] = Object.assign({}, d[k], saved[k] || {}));
+  if (!Array.isArray(S.soil.layers)) S.soil.layers = d.soil.layers;
+  if (!S.group.coords || !S.group.coords.length) S.group.coords = groupCoords(S.group, num(S.pile.D));
+  return S;
+}
+function saveCurrent(){ try { localStorage.setItem(LS_CUR, JSON.stringify({v:2, saved:Date.now(), state:snapshot()})); } catch(e){} }
+function scheduleSave(){ clearTimeout(saveTimer); saveTimer = setTimeout(saveCurrent, 800); }
+function loadCurrent(){
+  try { const raw = localStorage.getItem(LS_CUR); if (!raw) return false; const d = JSON.parse(raw); if (!d || d.v !== 2) return false; state = mergeState(d.state); return true; } catch(e){ return false; }
+}
+function getDrafts(){ try { return JSON.parse(localStorage.getItem(LS_DR) || '[]'); } catch(e){ return []; } }
+function putDrafts(a){ try { localStorage.setItem(LS_DR, JSON.stringify(a)); } catch(e){ toast('Could not write to browser storage.', 'err'); } }
+function saveDraft(){
+  const a = getDrafts(), nm = state.project.name || 'Untitled', ex = a.find(x => x.name === nm);
+  if (ex){ ex.saved = Date.now(); ex.state = snapshot(); } else a.unshift({id:uid(), name:nm, saved:Date.now(), state:snapshot()});
+  putDrafts(a); saveCurrent(); toast('Draft "' + nm + '" saved.', 'ok');
+}
+function draftsModal(){
+  const a = getDrafts();
+  const rows = a.length ? a.map(d => '<tr><td>' + esc(d.name) + '</td><td>' + new Date(d.saved).toLocaleString() + '</td><td style="white-space:nowrap"><button class="btn btn-sm" data-dact="load" data-id="' + d.id + '">Open</button> <button class="btn btn-sm" data-dact="ren" data-id="' + d.id + '">Rename</button> <button class="btn btn-sm btn-danger" data-dact="del" data-id="' + d.id + '">Delete</button></td></tr>').join('')
+    : '<tr><td colspan="3">No saved drafts yet. Press 💾 Save (or Ctrl+S) to store the current project.</td></tr>';
+  openModal('<h2>Saved drafts</h2><div class="scroll"><table class="t"><thead><tr><th>Name</th><th>Saved</th><th>Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div><div class="toolbar" style="margin-top:12px"><button class="btn btn-pri" data-dact="new">💾 Save current as draft</button><button class="btn" onclick="closeModal()">Close</button></div>');
+}
+async function draftAction(act, id){
+  const a = getDrafts(), d = a.find(x => x.id === id);
+  if (act === 'new'){ saveDraft(); draftsModal(); return; }
+  if (!d) return;
+  if (act === 'load'){ state = mergeState(d.state); RES = null; state.step = Math.min(state.step, 4); closeModal(); render(); toast('Opened "' + d.name + '".', 'ok'); }
+  if (act === 'ren'){ const nm = await askText('New draft name', d.name); if (nm && nm.trim()){ d.name = nm.trim(); putDrafts(a); } draftsModal(); }
+  if (act === 'del'){ if (await askConfirm('Delete draft "' + d.name + '"?')) putDrafts(a.filter(x => x.id !== id)); draftsModal(); }
+}
+function exportJSON(){ download((state.project.name || 'project').replace(/\W+/g, '_') + '.pilelog.json', JSON.stringify({app:'PILE·LOG', v:2, state:snapshot()}, null, 2), 'application/json').then(ok => { if (ok) toast('Project JSON exported.', 'ok'); }); }
+function importJSON(text){
+  try { const d = JSON.parse(text); const st = d.state || d; if (!st.pile || !st.soil || !st.group) throw new Error('not a PILE·LOG project file'); state = mergeState(st); state.step = 1; RES = null; render(); toast('Project imported.', 'ok'); scheduleSave(); }
+  catch(e){ toast('Import failed: ' + e.message, 'err'); }
+}
+
+/* ----------------------------- EXAMPLE / RESET ----------------------------- */
+function loadExample(){
+  const S = defaultState();
+  S.project = {name:'Tower A', boreholeId:'BH-01', location:'', gl:0, client:'', date:today(), code:'IS2911-1-2', engineer:''};
+  Object.assign(S.pile, {shape:'circular', type:'bored', material:'concrete', D:0.5, L:10});
+  const ly = mkLayer('stiff_clay', 0, 10, 'bored'); ly.desc = 'Stiff clay'; ly.n = 12; ly.cu = 110; ly.alpha = 0.45; ly.cp = 180; ly.corr = {cu:'given (verification case)', alpha:'α = 0.45 (given)'};
+  S.soil = {gwt:12, method:'layered', layers:[ly]};
+  Object.assign(S.group, {n:25, arr:'square', n1:5, n2:5, s:1, fos:3, nc:9, effMethod:'cl', failMode:'both', P:8000, applyEff:false});
+  S.group.coords = groupCoords(S.group, 0.5); S.example = true;
+  state = S; RES = null; render(); toast('Verification example loaded — press Calculate.', 'ok'); scheduleSave();
+}
+async function newProject(){ if (!(await askConfirm('Start a new blank project? Unsaved changes will be lost (saved drafts are kept).'))) return; state = defaultState(); RES = null; render(); scheduleSave(); }
+</script>
+<script>
+'use strict';
+/* =====================================================================
+   PILE·LOG v2 — RESULTS DASHBOARD, REPORT, EXPORTS, INIT
+   ===================================================================== */
+const DISCLAIMER = 'Static formula results are preliminary. Final pile design must be verified by a qualified geotechnical engineer, site-specific soil investigation, and pile load testing as required by IS 2911 Part 4. This tool does not replace professional engineering judgement.';
+const CH = {};
+function destroyCharts(){ Object.keys(CH).forEach(k => { try { CH[k].destroy(); } catch(e){} delete CH[k]; }); }
+function mk(id, cfg){
+  const el = document.getElementById(id); if (!el) return;
+  if (!window.Chart){ el.parentNode.innerHTML = '<div class="msg warn">Chart library not loaded — connect to the internet once so it can be cached for offline use.</div>'; return; }
+  cfg.options = Object.assign({responsive:true, maintainAspectRatio:false}, cfg.options || {});
+  CH[id] = new Chart(el, cfg);
+}
+function cc(){ const cs = getComputedStyle(document.documentElement); return {text:cs.getPropertyValue('--muted').trim() || '#666', grid:cs.getPropertyValue('--chart-grid').trim() || 'rgba(0,0,0,.1)', fg:cs.getPropertyValue('--text').trim() || '#111'}; }
+function axes(xt, yt, o){
+  o = o || {}; const c = cc();
+  return {x:Object.assign({type:'linear', title:{display:!!xt, text:xt, color:c.text}, ticks:{color:c.text}, grid:{color:c.grid}}, o.x || {}),
+          y:Object.assign({type:'linear', title:{display:!!yt, text:yt, color:c.text}, ticks:{color:c.text}, grid:{color:c.grid}}, o.y || {})};
+}
+const legend = () => ({legend:{labels:{color:cc().fg}}});
+const LINE = (label, data, color, extra) => Object.assign({label, data, borderColor:color, backgroundColor:color + '22', pointRadius:0, tension:.25, borderWidth:2}, extra || {});
+
+/* ----------------------------- SOIL PROFILE SVG ----------------------------- */
+function soilProfileSVG(S, R){
+  const cap = R.cap, grp = R.grp, L = num(S.pile.L), W = 740, top = 38, H = 440, ph = H - 80;
+  const maxD = L*1.12, Y = z => top + z/maxD*ph;
+  const col = {cohesive:'#d6b48a', cohesionless:'#f1e1a6', mixed:'#c9d6a0', rock:'#b4b8bf', special:'#cbb5e6'};
+  const x0 = 62, x1 = 330;
+  let o = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Borehole profile with capacity plot" style="min-width:560px;color:inherit">';
+  cap.layers.forEach(ly => {
+    if (ly.from >= maxD) return;
+    const a = Y(ly.from), b = Y(Math.min(ly.to, maxD) < L && ly === cap.layers[cap.layers.length-1] ? maxD : Math.min(ly.to, maxD));
+    o += '<rect x="' + x0 + '" y="' + a + '" width="' + (x1-x0) + '" height="' + Math.max(1, b-a) + '" fill="' + (col[ly.cls] || '#ddd') + '" stroke="#8a8a8a" stroke-width=".6"/>';
+    const lab = (ly.desc || ly.type).slice(0, 26) + (ly.cls === 'rock' ? ' · UCS ' + fmt(num(ly.ucs), 0) + 'MPa' : (num(ly.cu) > 0 && num(ly.phi) > 0 ? ' · c' + fmt(num(ly.cu), 0) + '/φ' + fmt(num(ly.phi), 0) : (num(ly.phi) > 0 ? ' · φ=' + fmt(num(ly.phi), 1) + '°' : ' · cu=' + fmt(num(ly.cu), 0) + 'kPa')));
+    if (b - a > 14) o += '<text x="' + (x0+6) + '" y="' + (a+13) + '" font-size="10.5" fill="#222" font-family="Inter,sans-serif">' + esc(lab) + '</text>';
+    o += '<text x="' + (x0-6) + '" y="' + (a+4) + '" text-anchor="end" font-size="10" fill="currentColor" font-family="monospace">' + fmt(ly.from, 1) + '</text>';
+  });
+  o += '<text x="' + (x0-6) + '" y="' + (Y(L)+4) + '" text-anchor="end" font-size="10" fill="currentColor" font-family="monospace">' + fmt(L, 1) + '</text>';
+  o += '<text x="14" y="' + (top-14) + '" font-size="10" fill="currentColor" font-family="monospace">Depth (m) / GL ' + fmt(num(S.project.gl)) + '</text>';
+  o += '<line x1="' + x0 + '" y1="' + top + '" x2="' + x1 + '" y2="' + top + '" stroke="currentColor" stroke-width="2"/>';
+  if (has(S.soil.gwt) && +S.soil.gwt < maxD){
+    const gy = Y(+S.soil.gwt);
+    o += '<line x1="' + x0 + '" y1="' + gy + '" x2="' + x1 + '" y2="' + gy + '" stroke="#2563eb" stroke-width="2" stroke-dasharray="6 3"/><text x="' + (x1-4) + '" y="' + (gy-4) + '" text-anchor="end" font-size="10.5" fill="#2563eb" font-family="monospace">▽ GWT ' + fmt(+S.soil.gwt, 1) + ' m</text>';
+  }
+  // group block outline (dashed) and pile
+  const cx = (x0 + x1)/2, bw = 150, pw = 26;
+  o += '<rect x="' + (cx-bw/2) + '" y="' + top + '" width="' + bw + '" height="' + (Y(L)-top) + '" fill="rgba(124,58,237,.08)" stroke="#7c3aed" stroke-width="2" stroke-dasharray="7 4"/>';
+  o += '<text x="' + cx + '" y="' + (top-24) + '" text-anchor="middle" font-size="10.5" fill="#7c3aed" font-family="monospace">Group block ' + fmt(grp.Bx) + ' × ' + fmt(grp.By) + ' m</text>';
+  o += '<rect x="' + (cx-pw/2) + '" y="' + top + '" width="' + pw + '" height="' + (Y(L)-top) + '" fill="#9ca3af" stroke="#111" stroke-width="1.5"/>';
+  o += '<polygon points="' + (cx-pw/2) + ',' + Y(L) + ' ' + (cx+pw/2) + ',' + Y(L) + ' ' + cx + ',' + (Y(L)+12) + '" fill="#111"/>';
+  o += '<text x="' + cx + '" y="' + (Y(L)+26) + '" text-anchor="middle" font-size="10.5" fill="currentColor" font-family="monospace">Pile tip: ' + fmt(num(S.project.gl) - L) + ' m</text>';
+  // cumulative shaft capacity plot
+  const px0 = 400, px1 = W - 20, tot = Math.max(cap.Qs + cap.Qb, 1), X = q => px0 + q/tot*(px1-px0);
+  o += '<text x="' + px0 + '" y="' + (top-14) + '" font-size="10.5" fill="currentColor" font-family="monospace">Cumulative resistance vs depth (kN)</text>';
+  o += '<rect x="' + px0 + '" y="' + top + '" width="' + (px1-px0) + '" height="' + ph + '" fill="none" stroke="currentColor" stroke-opacity=".35"/>';
+  for (let t = 0; t <= 4; t++){ const qx = X(tot*t/4); o += '<line x1="' + qx + '" y1="' + top + '" x2="' + qx + '" y2="' + (top+ph) + '" stroke="currentColor" stroke-opacity=".12"/><text x="' + qx + '" y="' + (top+ph+14) + '" text-anchor="middle" font-size="9.5" fill="currentColor" font-family="monospace">' + fmt(tot*t/4, 0) + '</text>'; }
+  let cum = 0, pts = [[X(0), Y(0)]];
+  cap.rows.forEach(r => { if (!r.downdrag) cum += r.Qs; pts.push([X(cum), Y(Math.min(r.z2, maxD))]); });
+  o += '<polyline fill="none" stroke="#1e40af" stroke-width="2.5" points="' + pts.map(p => p.join(',')).join(' ') + '"/>';
+  const tx = X(cum), ty = Y(L), ex = X(cum + cap.Qb);
+  o += '<line x1="' + tx + '" y1="' + ty + '" x2="' + ex + '" y2="' + ty + '" stroke="#dc2626" stroke-width="4"/><text x="' + (ex-4) + '" y="' + (ty-6) + '" text-anchor="end" font-size="10.5" fill="#dc2626" font-family="monospace">Qb = ' + fmt(cap.Qb, 0) + '</text>';
+  o += '<text x="' + (px1-4) + '" y="' + (top+16) + '" text-anchor="end" font-size="10.5" fill="#1e40af" font-family="monospace">Qs = ' + fmt(cap.Qs, 0) + ' kN</text>';
+  return o + '</svg>';
+}
+function raftSVG(S, R){
+  const g = R.grp, L = num(S.pile.L), W = 520, H = 260, m = 30;
+  const tw = g.Bx + 2*(L*Math.tan(30*Math.PI/180)), sc = (W - 2*m)/Math.max(tw, 1e-6), cx = W/2;
+  const bw = g.Bx*sc, hh = Math.min(L*sc, H - 70), spread = hh*Math.tan(30*Math.PI/180);
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Equivalent raft and block failure" style="color:inherit">'
+    + '<rect x="' + (cx-bw/2) + '" y="30" width="' + bw + '" height="8" fill="#1e40af"/>'
+    + '<rect x="' + (cx-bw/2) + '" y="38" width="' + bw + '" height="' + hh + '" fill="rgba(124,58,237,.12)" stroke="#7c3aed" stroke-width="2" stroke-dasharray="7 4"/>'
+    + '<path d="M' + (cx-bw/2) + ',38 L' + (cx-bw/2-spread) + ',' + (38+hh) + ' L' + (cx+bw/2+spread) + ',' + (38+hh) + ' L' + (cx+bw/2) + ',38" fill="none" stroke="#d97706" stroke-width="1.6"/>'
+    + '<line x1="' + (cx-bw/2-spread) + '" y1="' + (38+hh) + '" x2="' + (cx+bw/2+spread) + '" y2="' + (38+hh) + '" stroke="currentColor" stroke-width="1.5"/>'
+    + '<text x="' + cx + '" y="20" text-anchor="middle" font-size="10.5" fill="currentColor" font-family="monospace">Pile cap / group width Bx = ' + fmt(g.Bx) + ' m</text>'
+    + '<text x="' + cx + '" y="' + (38+hh/2) + '" text-anchor="middle" font-size="10.5" fill="#7c3aed" font-family="monospace">block failure: Ab = ' + fmt(g.Ab) + ' m², Pb = ' + fmt(g.Pb) + ' m</text>'
+    + '<text x="' + cx + '" y="' + (38+hh+18) + '" text-anchor="middle" font-size="10.5" fill="#d97706" font-family="monospace">30° spread → width at tip ≈ ' + fmt(tw) + ' m (equivalent raft, settlement check)</text></svg>';
+}
+
+/* ----------------------------- RESULTS SHELL ----------------------------- */
+function renderResultsShell(){
+  if (!RES) return '<section class="card"><h2>⑤ Results</h2><div class="msg info">Inputs have changed or no calculation has been run. Press <b>▶ Calculate</b> to see the results.</div></section>';
+  const R = RES, g = R.grp, c = R.cap;
+  const icon = {SAFE:'✓ SAFE', UNSAFE:'✕ UNSAFE', REVIEW:'⚠ REVIEW REQUIRED'}[R.status];
+  const k = (l, v, u, sm) => '<div class="kpi"><span>' + l + '</span><b>' + v + '</b> <small>' + u + '</small>' + (sm ? '<br><small>' + sm + '</small>' : '') + '</div>';
+  let h = '<div class="banner ' + R.status + '" role="status"><div><div class="mid">DESIGN STATUS</div><div class="big">' + icon + '</div></div>'
+    + '<div><div class="mid">GOVERNING MODE: ' + esc(g.gov) + '</div><div class="big">SAFE GROUP CAPACITY = ' + fmt(g.Qgroup_safe) + ' kN</div></div>'
+    + (R.P !== null ? '<div><div class="mid">Applied load' + (c.Qneg > 0 ? ' + downdrag' : '') + '</div><div class="big">' + fmt(R.Peff) + ' kN</div></div>' : '')
+    + '</div>';
+  if (R.reasons.length) h += '<div class="msgs" style="margin-bottom:12px">' + R.reasons.map(x => '<div class="msg ' + (R.status === 'UNSAFE' ? 'err' : 'warn') + '">' + (R.status === 'UNSAFE' ? '⛔ ' : '⚠ ') + esc(x) + '</div>').join('') + '</div>';
+  h += '<div class="disclaimer" role="note"><b>⚠ Disclaimer:</b> ' + DISCLAIMER + '</div>';
+  h += '<div class="kpis" style="margin-bottom:14px">'
+    + k('End bearing Qb', fmt(c.Qb), 'kN') + k('Shaft friction Qs', fmt(c.Qs), 'kN') + k('Ultimate Qu = Qb+Qs', fmt(c.Qu), 'kN') + k('Safe single pile Qsafe', fmt(c.Qu/g.FOS), 'kN', 'Qu / FOS = ' + fmt(g.FOS))
+    + k('η Converse-Labarre', fmt(g.eta.cl*100), '%') + k('Individual Qug,i', fmt(g.Qug_i), 'kN', 'n = ' + g.n) + k('Block Qug,b', fmt(g.Qug_b), 'kN', 'Ab = ' + fmt(g.Ab) + ' m²') + k('Governing Qug', fmt(g.Qug), 'kN', esc(g.gov))
+    + k('Safe group Qgroup,safe', fmt(g.Qgroup_safe), 'kN') + k('η actual = Qug/(n·Qu)', fmt(g.eta.actual*100), '%')
+    + (c.Qneg > 0 ? k('Negative skin friction', fmt(c.Qneg), 'kN', 'Qnet = Qpositive − Qnegative = ' + fmt(c.Qnet)) : '') + '</div>';
+  const tabs = [['summary','Soil & Layers'], ['group','Group'], ['settle','Settlement'], ['lateral','Lateral'], ['reinf','Reinforcement'], ['compare','Schedule & Options'], ['audit','Calculation Audit'], ['report','Report']];
+  h += '<div class="tabs" id="resTabs" role="tablist">' + tabs.map(t => '<button role="tab" data-rt="' + t[0] + '">' + t[1] + '</button>').join('') + '</div><div id="resBody"></div>';
+  return h;
+}
+let resTab = 'summary';
+function initResults(){ if (RES) showResTab(resTab); }
+function showResTab(name){
+  resTab = name; destroyCharts();
+  $$('#resTabs button').forEach(b => b.classList.toggle('active', b.dataset.rt === name));
+  const t = TABS[name]; const body = $('#resBody'); if (!body) return;
+  body.innerHTML = t.html();
+  if (t.init) t.init();
+}
+function warnList(){
+  const R = RES, out = [];
+  VAL.W.forEach(w => out.push(w.msg));
+  if (R.grp.gov === 'Block Failure') out.push('Block failure governs the group capacity.');
+  if (R.cap.Qneg > 0) out.push('Negative skin friction present: Qnegative = ' + fmt(R.cap.Qneg) + ' kN per pile (adds to design load).');
+  if (R.cap.rock) out.push('Rock layer present: rock-socket capacity must be checked per IS 2911 / IS 6403 and site-specific verification.');
+  if (R.status === 'UNSAFE') out.push('Applied load exceeds safe group capacity.');
+  if (R.grp.dims.approx) out.push('Converse–Labarre / Los Angeles use an equivalent ' + R.grp.dims.n1 + '×' + R.grp.dims.n2 + ' grid for this non-rectangular layout (approximate).');
+  return out;
+}
+function exampleCheck(){
+  if (!state.example) return '';
+  const c = RES.cap, g = RES.grp;
+  const rows = [['Ap (m²)', c.pp.Ap, 0.1963], ['As (m²)', c.rows[0].As, 15.708], ['Qp (kN)', c.Qb, 318.01], ['Qs (kN)', c.Qs, 777.55], ['Qu (kN)', c.Qu, 1095.56], ['Qug,i (kN)', g.Qug_i, 27389], ['B (m)', g.Bx, 4.5], ['Ab (m²)', g.Ab, 20.25], ['Pb (m)', g.Pb, 18], ['Qug,b (kN)', g.Qug_b, 52605], ['Qug (kN)', g.Qug, 27389], ['Qsafe group (kN)', g.Qgroup_safe, 9130], ['η_CL (%)', g.eta.cl*100, 52.8]];
+  let allOk = true;
+  const tr = rows.map(r => { const d = Math.abs(r[1]-r[2])/r[2]*100, ok = d <= 0.1; allOk = allOk && ok; return '<tr><td>' + r[0] + '</td><td class="n">' + fmt(r[1], 4) + '</td><td class="n">' + r[2] + '</td><td class="n">' + d.toFixed(3) + ' %</td><td>' + (ok ? '✓ PASS' : '✕ FAIL') + '</td></tr>'; }).join('');
+  return '<div class="card"><h3>Verification of mandatory test case (tolerance ±0.1 %)</h3><div class="msg ' + (allOk && g.gov === 'Individual Failure' ? 'ok' : 'err') + '">' + (allOk && g.gov === 'Individual Failure' ? '✓ All values reproduced; governing mode = Individual failure.' : '✕ One or more values outside tolerance.') + '</div><div class="scroll" style="margin-top:8px"><table class="t"><thead><tr><th>Quantity</th><th>App</th><th>Expected</th><th>Deviation</th><th>Result</th></tr></thead><tbody>' + tr + '</tbody></table></div></div>';
+}
+
+/* ----------------------------- RESULT TABS ----------------------------- */
+const TABS = {};
+TABS.summary = {
+  html(){
+    const c = RES.cap;
+    const rows = c.rows.map((r, i) => {
+      const fl = [r.flag === 'rock' ? 'rock — user τ only' : '', r.downdrag ? 'downdrag (−)' : '', r.extended ? 'extended' : ''].filter(Boolean).join(', ');
+      return '<tr><td>' + (i+1) + '</td><td>' + esc(r.ly.desc || r.ly.type) + '</td><td class="n">' + fmt(r.z1) + '–' + fmt(r.z2) + '</td><td class="n">' + fmt(r.thk) + '</td><td class="n">' + fmt(r.As, 3) + '</td><td class="n">' + (r.alpha !== null ? fmt(r.alpha) : '—') + '</td><td class="n">' + (r.K !== null ? fmt(r.K) : '—') + ' / ' + (r.delta !== null ? fmt(r.delta, 1) : '—') + '</td><td class="n">' + (r.sv !== null ? fmt(r.sv) : '—') + '</td><td class="n">' + fmt(r.coh) + '</td><td class="n">' + fmt(r.gran) + '</td><td class="n"><b>' + fmt(r.downdrag ? -r.Qs : r.Qs) + '</b></td><td>' + esc(fl) + '</td></tr>';
+    }).join('');
+    const t = c.tip;
+    return exampleCheck()
+      + '<div class="grid g2"><div class="card"><h3>Borehole log with capacity plot (same depth axis)</h3><div class="svgbox">' + soilProfileSVG(state, RES) + '</div></div>'
+      + '<div class="card"><h3>Layer-wise contribution</h3><div class="chartbox"><canvas id="cLayer"></canvas></div><h3 style="margin-top:14px">Qu breakdown</h3><div class="chartbox" style="height:110px"><canvas id="cStack"></canvas></div></div></div>'
+      + '<div class="card"><h3>Capacity vs depth (Q–Z) — if the pile were terminated at depth Z</h3><div class="chartbox"><canvas id="cQZ"></canvas></div></div>'
+      + '<div class="card"><h3>Layer-wise calculation</h3><div class="scroll"><table class="t"><thead><tr><th>#</th><th>Soil</th><th>Depth (m)</th><th>Thk</th><th>As (m²)</th><th>α</th><th>K / δ°</th><th>σ′v,mid (kPa)</th><th>Qs coh (kN)</th><th>Qs fric (kN)</th><th>Qs (kN)</th><th>Notes</th></tr></thead><tbody>' + rows
+      + '<tr><td colspan="10"><b>Base resistance Qb</b> — ' + (t.flag === 'rock' ? 'rock: user qb × Ap' : (t.cp != null ? 'Ap·Nc·cp = ' + fmt(t.cohPart) + ' kN' : '') + (t.svTip != null ? '  Ap(0.5γ′DNγ + σ′v·Nq) = ' + fmt(t.granPart) + ' kN' : '')) + '</td><td class="n"><b>' + fmt(c.Qb) + '</b></td><td></td></tr></tbody></table></div></div>';
+  },
+  init(){
+    const c = RES.cap, k = cc();
+    const labels = c.rows.map((r, i) => 'L' + (i+1) + ' ' + (r.ly.desc || r.ly.type).slice(0, 18)).concat(['Base Qb']);
+    mk('cLayer', {type:'bar', data:{labels, datasets:[
+      {label:'Cohesive (α·cu·As)', data:c.rows.map(r => r.downdrag ? 0 : r.coh).concat([c.tip.cohPart || 0]), backgroundColor:'#d97706'},
+      {label:'Frictional (K·σ′v·tanδ·As)', data:c.rows.map(r => r.downdrag ? 0 : r.gran).concat([c.tip.granPart || 0]), backgroundColor:'#1e40af'},
+      {label:'Downdrag (−)', data:c.rows.map(r => r.downdrag ? -r.Qs : 0).concat([0]), backgroundColor:'#dc2626'}]},
+      options:{indexAxis:'y', scales:{x:{stacked:true, title:{display:true, text:'Resistance (kN)', color:k.text}, ticks:{color:k.text}, grid:{color:k.grid}}, y:{stacked:true, ticks:{color:k.text}, grid:{display:false}}}, plugins:legend()}});
+    mk('cStack', {type:'bar', data:{labels:['Qu'], datasets:[{label:'Skin friction Qs', data:[c.Qs], backgroundColor:'#1e40af'}, {label:'End bearing Qb', data:[c.Qb], backgroundColor:'#dc2626'}]},
+      options:{indexAxis:'y', scales:{x:{stacked:true, ticks:{color:k.text}, grid:{color:k.grid}}, y:{stacked:true, ticks:{color:k.text}}}, plugins:legend()}});
+    const L = num(state.pile.L), qz = [];
+    for (let f = 0.3; f <= 1.4001; f += 0.05){ const Lp = +(L*f).toFixed(3); const r = capacity(state, Lp); qz.push({Lp, Qu:r.Qu, Qs:r.Qs, Qb:r.Qb}); }
+    mk('cQZ', {type:'line', data:{datasets:[LINE('Qu', qz.map(p => ({x:p.Lp, y:p.Qu})), '#1e40af'), LINE('Qs', qz.map(p => ({x:p.Lp, y:p.Qs})), '#d97706', {borderDash:[5,3]}), LINE('Qb', qz.map(p => ({x:p.Lp, y:p.Qb})), '#dc2626', {borderDash:[2,3]}),
+      {label:'Design length', data:[{x:L, y:c.Qu}], borderColor:'#15803d', backgroundColor:'#15803d', pointRadius:7, showLine:false}]}, options:{scales:axes('Pile length Z (m)', 'Capacity (kN)'), plugins:legend()}});
+  }
+};
+TABS.group = {
+  html(){
+    const g = RES.grp, sel = state.group.effMethod;
+    const trs = ['cl','la','feld','actual'].map(m => '<tr' + (m === sel ? ' style="outline:2px solid var(--pri)"' : '') + '><td><b>' + EFF_INFO[m].name + '</b>' + (m === sel ? ' ← selected' : '') + '</td><td class="n">' + fmt(g.eta[m]*100) + ' %</td><td class="mono" style="font-size:11px">' + esc(EFF_INFO[m].formula) + '</td><td>' + esc(EFF_INFO[m].use) + '</td></tr>').join('');
+    return '<div class="grid g2"><div class="card"><h3>Group layout — interaction heatmap &amp; block outline</h3><div class="svgbox">' + groupSVG(g.coords, num(state.pile.D), {heat:true, block:true, shape:state.pile.shape}) + '</div><p class="sub" style="margin-top:6px">Colours show Σαf (Poulos-style interaction, simplified): inner piles interact more, corner piles less.</p></div>'
+      + '<div class="card"><h3>Equivalent raft / block failure</h3><div class="svgbox">' + raftSVG(state, RES) + '</div></div></div>'
+      + '<div class="card"><h3>Group efficiency vs spacing ratio (η vs s/D)</h3><div class="chartbox"><canvas id="cEta"></canvas></div></div>'
+      + '<div class="card"><h3>Individual vs block failure</h3><div class="scroll"><table class="t"><thead><tr><th>Check</th><th>Formula</th><th>Value (kN)</th></tr></thead><tbody>'
+      + '<tr><td>Individual failure Qug,i</td><td class="mono">' + (g.applied !== 1 ? 'η × n × Qu' : 'n × Qu') + ' = ' + (g.applied !== 1 ? fmt(g.applied, 3) + ' × ' : '') + g.n + ' × ' + fmt(RES.cap.Qu) + '</td><td class="n">' + fmt(g.Qug_i) + '</td></tr>'
+      + '<tr><td>Block failure Qug,b</td><td class="mono">cp·Nc·Ab + Σ(cu,i·Pb·Li) = ' + fmt(g.base) + ' + ' + fmt(g.shear) + '</td><td class="n">' + fmt(g.Qug_b) + '</td></tr>'
+      + '<tr><td><b>Governing Qug</b> (' + esc(g.gov) + ')</td><td class="mono">min(Qug,i , Qug,b)</td><td class="n"><b>' + fmt(g.Qug) + '</b></td></tr>'
+      + '<tr><td><b>Safe group capacity</b></td><td class="mono">Qug / FOS = ' + fmt(g.Qug) + ' / ' + fmt(g.FOS) + '</td><td class="n"><b>' + fmt(g.Qgroup_safe) + '</b></td></tr></tbody></table></div></div>'
+      + '<div class="card"><h3>Efficiency methods — formulas &amp; applicability</h3><div class="scroll"><table class="t"><thead><tr><th>Method</th><th>η</th><th>Formula</th><th>Applicability</th></tr></thead><tbody>' + trs + '</tbody></table></div></div>';
+  },
+  init(){
+    const g = state.group, D = num(state.pile.D), s0 = num(g.s), base = RES.grp.coords, pts = {cl:[], la:[], feld:[]};
+    for (let r = 2; r <= 8.0001; r += 0.25){
+      const s = r*D, f = s0 > 0 ? s/s0 : 1, co = base.map(p => ({x:p.x*f, y:p.y*f}));
+      pts.cl.push({x:r, y:effCL(RES.grp.dims.n1, RES.grp.dims.n2, D, s)*100});
+      pts.la.push({x:r, y:effLA(RES.grp.dims.n1, RES.grp.dims.n2, D, s)*100});
+      pts.feld.push({x:r, y:effFeld(co, s)*100});
+    }
+    const cur = D > 0 ? s0/D : 0;
+    mk('cEta', {type:'line', data:{datasets:[LINE('Converse–Labarre', pts.cl, '#1e40af'), LINE('Los Angeles', pts.la, '#d97706'), LINE("Feld's", pts.feld, '#15803d'),
+      {label:'Current s/D', data:[{x:cur, y:RES.grp.eta[state.group.effMethod === 'actual' ? 'cl' : state.group.effMethod]*100}], borderColor:'#dc2626', backgroundColor:'#dc2626', pointRadius:7, showLine:false}]},
+      options:{scales:axes('Spacing ratio s/D', 'Efficiency η (%)', {y:{min:0, max:100}}), plugins:legend()}});
+  }
+};
+TABS.settle = {
+  html(){
+    const c = RES.cap, g = RES.grp, D = c.D, Qa = c.Qu/g.FOS, sA = settleAt(Qa, c.Qu, D);
+    const hasP = RES.P !== null, pPile = hasP ? RES.P/g.n : null, sW = hasP ? settleAt(pPile, c.Qu, D) : null;
+    const maxSum = Math.max(...g.coords.map((p, i) => g.coords.reduce((a, q, j) => i === j ? a : a + alphaF(Math.hypot(p.x-q.x, p.y-q.y)/Math.max(D, 1e-6)), 0)));
+    return '<div class="msg info" style="margin-bottom:12px">Simplified, typical-shape models (hyperbolic mobilisation, s<sub>ult</sub> = 0.08·D) — not calibrated to site load tests. Yield point = where tangent stiffness falls to 25 % of initial (r = 0.556·Qu).</div>'
+      + '<div class="kpis" style="margin-bottom:12px"><div class="kpi"><span>Settlement at Qsafe</span><b>' + fmt(sA) + '</b> <small>mm</small></div>' + (hasP ? '<div class="kpi"><span>Settlement at working load/pile</span><b>' + fmt(sW) + '</b> <small>mm @ ' + fmt(pPile) + ' kN</small></div>' : '') + '<div class="kpi"><span>Interaction-amplified (centre pile)</span><b>' + fmt((hasP ? sW : sA)*(1 + maxSum)) + '</b> <small>mm, indicative</small></div></div>'
+      + '<div class="card"><h3>Load–settlement curve (P–s)</h3><div class="chartbox"><canvas id="cPs"></canvas></div></div>'
+      + '<div class="grid g2"><div class="card"><h3>Shaft load transfer (t–z)</h3><div class="chartbox"><canvas id="cTz"></canvas></div></div><div class="card"><h3>Base load transfer (q–z)</h3><div class="chartbox"><canvas id="cQz"></canvas></div></div></div>';
+  },
+  init(){
+    const c = RES.cap, g = RES.grp, D = c.D, curve = settleCurve(c.Qu, D), Qa = c.Qu/g.FOS, yield_ = 0.556*c.Qu;
+    const ds = [LINE('Single pile P–s', curve.map(p => ({x:p.P, y:p.s})), '#1e40af', {fill:true}),
+      {label:'Allowable Qsafe', data:[{x:Qa, y:settleAt(Qa, c.Qu, D)}], borderColor:'#15803d', backgroundColor:'#15803d', pointRadius:7, showLine:false},
+      {label:'Yield point', data:[{x:yield_, y:settleAt(yield_, c.Qu, D)}], borderColor:'#d97706', backgroundColor:'#d97706', pointStyle:'triangle', pointRadius:8, showLine:false}];
+    if (RES.P !== null){ const pp = RES.P/g.n; ds.push({label:'Working load / pile', data:[{x:pp, y:settleAt(pp, c.Qu, D)}], borderColor:'#dc2626', backgroundColor:'#dc2626', pointStyle:'rectRot', pointRadius:7, showLine:false}); }
+    mk('cPs', {type:'line', data:{datasets:ds}, options:{scales:axes('Applied load P (kN)', 'Settlement s (mm)', {y:{reverse:true}}), plugins:legend()}});
+    mk('cTz', {type:'line', data:{datasets:[LINE('t (kPa)', tzCurve(c).map(p => ({x:p.z, y:p.t})), '#1e40af', {fill:true})]}, options:{scales:axes('Local shaft displacement (mm)', 'Unit shaft shear t (kPa)'), plugins:legend()}});
+    mk('cQz', {type:'line', data:{datasets:[LINE('q (kPa)', qzCurve(c).map(p => ({x:p.z, y:p.q})), '#7c3aed', {fill:true})]}, options:{scales:axes('Tip displacement (mm)', 'Base reaction q (kPa)'), plugins:legend()}});
+  }
+};
+TABS.lateral = {
+  html(){
+    const lt = lateral(state, RES.cap);
+    const yTop = lt.pts[0].y, Mmax = Math.max(...lt.pts.map(p => Math.abs(p.M)));
+    return '<div class="msg info" style="margin-bottom:12px">Hetenyi beam-on-elastic-foundation solution with subgrade modulus from IS 2911 Annex C (simplified, constant with depth) for a free-head pile loaded at ground level. p–y is a hyperbolic shape scaled to a Broms-type ultimate resistance. Not a substitute for a full lateral-load analysis.</div>'
+      + '<div class="kpis" style="margin-bottom:12px"><div class="kpi"><span>Lateral load H</span><b>' + fmt(lt.H) + '</b> <small>kN</small></div><div class="kpi"><span>Subgrade modulus</span><b>' + fmt(lt.kh, 0) + '</b> <small>kN/m³</small></div><div class="kpi"><span>Head deflection</span><b>' + fmt(yTop) + '</b> <small>mm</small></div><div class="kpi"><span>Max moment</span><b>' + fmt(Mmax) + '</b> <small>kN·m</small></div><div class="kpi"><span>β</span><b>' + fmt(lt.beta, 4) + '</b> <small>1/m</small></div></div>'
+      + '<div class="card"><h3>Soil reaction vs deflection (p–y)</h3><div class="chartbox"><canvas id="cPy"></canvas></div></div>'
+      + '<div class="grid g2"><div class="card"><h3>Bending moment vs depth</h3><div class="chartbox" style="height:340px"><canvas id="cM"></canvas></div></div><div class="card"><h3>Shear force vs depth</h3><div class="chartbox" style="height:340px"><canvas id="cV"></canvas></div></div></div>';
+  },
+  init(){
+    const lt = lateral(state, RES.cap);
+    mk('cPy', {type:'line', data:{datasets:[LINE('p (kN/m)', lt.py.map(p => ({x:p.y, y:p.p})), '#dc2626', {fill:true})]}, options:{scales:axes('Lateral deflection y (mm)', 'Soil reaction p (kN/m)'), plugins:legend()}});
+    mk('cM', {type:'line', data:{datasets:[LINE('M (kN·m)', lt.pts.map(p => ({x:p.M, y:p.z})), '#d97706', {fill:true})]}, options:{scales:axes('Moment (kN·m)', 'Depth (m)', {y:{reverse:true}}), plugins:legend()}});
+    mk('cV', {type:'line', data:{datasets:[LINE('V (kN)', lt.pts.map(p => ({x:p.V, y:p.z})), '#7c3aed', {fill:true})]}, options:{scales:axes('Shear (kN)', 'Depth (m)', {y:{reverse:true}}), plugins:legend()}});
+  }
+};
+function rebarSVG(S, rf, pp){
+  const p = S.pile, cx = 130, cy = 130, R = 95; let o = '<svg viewBox="0 0 260 270" width="100%" role="img" aria-label="Reinforcement cross-section" style="max-width:300px;color:inherit">';
+  const n = rf.nBars, inset = R - 14;
+  if (p.shape === 'circular'){
+    o += '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="#e5e7eb" stroke="#1e40af" stroke-width="2"/><circle cx="' + cx + '" cy="' + cy + '" r="' + (R-10) + '" fill="none" stroke="#7c3aed" stroke-dasharray="3 3"/>';
+    for (let k = 0; k < n; k++){ const a = 2*Math.PI*k/n - Math.PI/2; o += '<circle cx="' + (cx + inset*Math.cos(a)) + '" cy="' + (cy + inset*Math.sin(a)) + '" r="5" fill="#b45309"/>'; }
+  } else {
+    o += '<rect x="' + (cx-R) + '" y="' + (cy-R) + '" width="' + 2*R + '" height="' + 2*R + '" fill="#e5e7eb" stroke="#1e40af" stroke-width="2"/><rect x="' + (cx-R+10) + '" y="' + (cy-R+10) + '" width="' + 2*(R-10) + '" height="' + 2*(R-10) + '" fill="none" stroke="#7c3aed" stroke-dasharray="3 3"/>';
+    const per = Math.max(2, Math.ceil(n/4)); let cnt = 0;
+    for (let side = 0; side < 4 && cnt < n; side++) for (let k = 0; k < per && cnt < n; k++, cnt++){
+      const t = per > 1 ? k/(per-1) : .5; let x, y;
+      if (side === 0){ x = cx-inset+t*2*inset; y = cy-inset; } else if (side === 1){ x = cx+inset; y = cy-inset+t*2*inset; } else if (side === 2){ x = cx+inset-t*2*inset; y = cy+inset; } else { x = cx-inset; y = cy+inset-t*2*inset; }
+      o += '<circle cx="' + x + '" cy="' + y + '" r="5" fill="#b45309"/>';
+    }
+  }
+  return o + '<text x="' + cx + '" y="255" text-anchor="middle" font-size="11" fill="currentColor" font-family="monospace">' + n + '–Ø' + rf.db + ' main · Ø' + rf.tieDia + ' ties @ ' + rf.tieSp + '</text></svg>';
+}
+TABS.reinf = {
+  html(){
+    const p = state.pile;
+    if (p.material !== 'concrete') return '<div class="msg info">Reinforcement design applies to concrete piles. Selected material: <b>' + esc(p.material) + '</b>.</div>';
+    const rf = RES.rein, ck = (ok, t) => '<div style="color:' + (ok ? 'var(--ok)' : 'var(--err)') + '">' + (ok ? '✓ ' : '✕ ') + t + '</div>';
+    const cell = (l, v) => '<div class="kpi"><span>' + l + '</span><b style="font-size:16px">' + v + '</b></div>';
+    return '<div class="grid g2"><div class="card"><h3>Cross-section</h3><div class="svgbox" style="text-align:center">' + rebarSVG(state, rf, RES.cap.pp) + '</div></div>'
+      + '<div class="card"><h3>Reinforcement schedule (IS 2911 cl. 6.11)</h3><div class="grid g2">'
+      + cell('Required steel area', fmt(rf.AsReq, 0) + ' mm²') + cell('Main bars', rf.nBars + ' × Ø' + rf.db + ' mm') + cell('Provided steel', fmt(rf.pct) + ' % (' + fmt(rf.AsProv, 0) + ' mm²)') + cell('Clear bar spacing', fmt(rf.clear, 0) + ' mm')
+      + cell('Ties / spirals', 'Ø' + rf.tieDia + ' @ ' + rf.tieSp + ' mm c/c') + cell('Stiffener rings', '16 mm @ 1500 mm c/c') + cell('Clear cover', '≥ 50 mm') + cell('Concrete', 'M' + p.fck) + '</div>'
+      + '<div class="msgs" style="margin-top:10px">' + ck(rf.okPct, 'Steel ≥ 0.4 % of Ap (cl. 6.11.1)') + ck(rf.okDia, 'Main bar Ø ≥ 12 mm (cl. 6.11.4)') + ck(rf.nBars >= 6, 'At least 6 bars (cl. 6.11.4)') + ck(rf.okClear, 'Clear spacing ≥ 80 mm (4 × assumed 20 mm aggregate)') + ck(rf.okTie, 'Tie spacing ≥ 150 mm (cl. 6.11.4)') + ck(rf.okTieDia, 'Tie Ø ≥ 8 mm (cl. 6.11.4)') + ck(rf.okGrade, 'Concrete ≥ M25 (cl. 7.3.3)') + '</div>'
+      + (RES.P !== null ? (() => { const sg = (RES.P/RES.grp.n)*1000/(RES.cap.pp.Ap*1e6), al = 0.25*num(p.fck); return '<div class="msg ' + (sg <= al ? 'ok' : 'err') + '" style="margin-top:10px">' + (sg <= al ? '✓' : '✕') + ' Average concrete stress ' + fmt(sg) + ' MPa ' + (sg <= al ? '≤' : '>') + ' 0.25·fck = ' + fmt(al) + ' MPa (cl. 7.3.5)</div>'; })() : '') + '</div></div>';
+  }
+};
+TABS.compare = {
+  html(){
+    const c = RES.cap, g = RES.grp, maxSum = Math.max(...g.coords.map((p, i) => g.coords.reduce((a, q, j) => i === j ? a : a + alphaF(Math.hypot(p.x-q.x, p.y-q.y)/Math.max(c.D, 1e-6)), 0)));
+    const sa = settleAt(c.Qu/g.FOS, c.Qu, c.D);
+    const mkOpt = (nm, Kov, cost) => { const cp = capacity(state, num(state.pile.L), {Kover:Kov}), gp = groupAnalysis(state, cp); const sig = RES.P !== null ? (RES.P/gp.n)*1000/(cp.pp.Ap*1e6) : null;
+      return '<tr><td><b>' + nm + '</b></td><td class="n">' + fmt(cp.Qb) + '</td><td class="n">' + fmt(cp.Qs) + '</td><td class="n">' + fmt(cp.Qu) + '</td><td class="n">' + fmt(cp.Qu/g.FOS) + '</td><td class="n">' + fmt(gp.Qgroup_safe) + '</td><td class="n">' + fmt(g.FOS) + '</td><td class="n">' + fmt(cost) + '</td><td>' + (sig === null ? '—' : (state.pile.material === 'concrete' ? (sig <= 0.25*num(state.pile.fck) ? '✓ OK' : '✕ exceeds') : 'n/a')) + '</td></tr>'; };
+    return '<div class="card"><h3>Pile schedule</h3><div class="scroll"><table class="t"><thead><tr><th>Pile Tag</th><th>Diameter / width (m)</th><th>Embedment L (m)</th><th>Qu (kN)</th><th>Qallow (kN)</th><th>Max settlement (mm)</th></tr></thead><tbody>'
+      + '<tr><td>P-1 (single pile)</td><td class="n">' + fmt(c.D) + '</td><td class="n">' + fmt(num(state.pile.L)) + '</td><td class="n">' + fmt(c.Qu) + '</td><td class="n">' + fmt(c.Qu/g.FOS) + '</td><td class="n">' + fmt(sa) + '</td></tr>'
+      + '<tr><td>G-1 (group of ' + g.n + ')</td><td class="n">' + fmt(c.D) + '</td><td class="n">' + fmt(num(state.pile.L)) + '</td><td class="n">' + fmt(g.Qug) + '</td><td class="n">' + fmt(g.Qgroup_safe) + '</td><td class="n">' + fmt(sa*(1 + maxSum)) + ' (indicative)</td></tr></tbody></table></div></div>'
+      + '<div class="card"><h3>Option comparison — Option A (driven) vs Option B (bored)</h3><p class="sub">Same geometry and soil; only the earth-pressure coefficient K of cohesionless layers changes (driven 1.5, bored 1.0). Relative cost is an editable assumption in the project, not a quotation.</p><div class="scroll"><table class="t"><thead><tr><th>Option</th><th>Qb (kN)</th><th>Qs (kN)</th><th>Qu (kN)</th><th>Qsafe (kN)</th><th>Group safe (kN)</th><th>FOS</th><th>Relative cost*</th><th>Structural</th></tr></thead><tbody>'
+      + mkOpt('A — Driven', 1.5, 1.0) + mkOpt('B — Bored', 1.0, 1.25) + '</tbody></table></div></div>';
+  }
+};
+TABS.audit = {
+  html(){
+    return '<div class="card"><h3>Calculation audit — every formula, substituted values and result</h3><div class="scroll"><table class="t"><thead><tr><th>Section</th><th>Item</th><th>Formula</th><th>Substitution</th><th>Result</th><th>Unit</th></tr></thead><tbody>'
+      + RES.audit.map(r => '<tr><td>' + esc(r.sec) + '</td><td>' + esc(r.item) + '</td><td class="mono" style="font-size:11px">' + esc(r.formula) + '</td><td class="mono" style="font-size:11px">' + esc(r.sub) + '</td><td class="n"><b>' + esc(r.res) + '</b></td><td>' + esc(r.unit) + '</td></tr>').join('') + '</tbody></table></div>'
+      + '<p class="sub" style="margin-top:8px">Displayed to 2 decimals; full precision is retained internally. Assumptions: Nγ ≈ 2(Nq+1)tanφ; Nq digitized from IS 2911 Fig. 1; δ = φ and critical depth 15D–20D per Annex B notes; σ′v taken at mid-layer.</p></div>';
+  }
+};
+TABS.report = {
+  html(){
+    return '<div class="toolbar"><button class="btn btn-pri" data-exp="pdf">📄 PDF</button><button class="btn" data-exp="xlsx">📊 Excel</button><button class="btn" data-exp="print">🖨 Print</button></div><div class="reportbox">' + buildReportBody(state, RES) + '</div>';
+  }
+};
+function buildReportBody(S, R){
+  const c = R.cap, g = R.grp, pr = S.project, p = S.pile, tr = (a) => '<tr>' + a.map((x, i) => '<td' + (i > 0 && typeof x === 'string' && /^[-\d.,]+$/.test(x) ? ' class="n"' : '') + '>' + x + '</td>').join('') + '</tr>';
+  const code = CODES.find(x => x.v === pr.code);
+  const lay = S.soil.layers.map((l, i) => tr([i+1, esc(l.desc || l.type), fmt(l.from) + '–' + fmt(l.to), esc(SOIL_BY_ID[l.type] ? SOIL_BY_ID[l.type].label : l.type), l.n ?? '—', fmt(num(l.gamma)), l.cls === 'rock' ? 'UCS ' + fmt(num(l.ucs), 1) + ' MPa' : fmt(num(l.cu)), l.cls === 'rock' ? 'RQD ' + fmt(num(l.rqd), 0) + ' %' : fmt(num(l.phi), 1)])).join('');
+  const rows = c.rows.map((r, i) => tr([i+1, esc(r.ly.desc || r.ly.type), fmt(r.z1) + '–' + fmt(r.z2), fmt(r.As, 3), r.sv !== null ? fmt(r.sv) : '—', fmt(r.coh), fmt(r.gran), fmt(r.downdrag ? -r.Qs : r.Qs)])).join('');
+  const icon = {SAFE:'SAFE', UNSAFE:'UNSAFE', REVIEW:'REVIEW REQUIRED'}[R.status];
+  return '<h1>PILE·LOG — Pile Capacity &amp; Group Efficiency Report</h1><div style="color:#555">IS 2911:2010 static formulae (Annex B) · generated ' + new Date().toLocaleString() + '</div>'
+    + '<h2>1. Project</h2><table><tbody>' + tr(['Project', esc(pr.name), 'Borehole', esc(pr.boreholeId)]) + tr(['Location', esc(pr.location || '—'), 'Client', esc(pr.client || '—')]) + tr(['Ground level', fmt(num(pr.gl)) + ' m', 'Date of investigation', esc(pr.date || '—')]) + tr(['Design code', esc(code ? code.l : pr.code), 'Engineer', esc(pr.engineer || '—')]) + '</tbody></table>'
+    + '<h2>2. Design status</h2><p><span class="st ' + R.status + '">' + icon + '</span> &nbsp; <b>Governing mode:</b> ' + esc(g.gov) + ' &nbsp; <b>Safe group capacity:</b> ' + fmt(g.Qgroup_safe) + ' kN' + (R.P !== null ? ' &nbsp; <b>Applied load:</b> ' + fmt(R.Peff) + ' kN' : '') + '</p>' + (R.reasons.length ? '<ul>' + R.reasons.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '')
+    + '<h2>3. Pile &amp; group</h2><table><tbody>' + tr(['Shape / type / material', esc(p.shape + ' / ' + p.type + ' / ' + p.material), 'D (m) / L (m)', fmt(num(p.D)) + ' / ' + fmt(num(p.L))]) + tr(['Ap (m²) / Ps (m)', fmt(c.pp.Ap, 4) + ' / ' + fmt(c.pp.Ps, 3), 'Slenderness L/D', fmt(num(p.L)/num(p.D))]) + tr(['Group', g.n + ' piles, ' + esc(S.group.arr) + ', s = ' + fmt(g.s) + ' m (s/D = ' + fmt(g.s/num(p.D)) + ')', 'FOS / Nc', fmt(g.FOS) + ' / ' + fmt(g.Nc)]) + '</tbody></table>'
+    + '<h2>4. Soil profile (input)</h2><table><thead><tr><th>#</th><th>Description</th><th>Depth (m)</th><th>Type</th><th>SPT-N</th><th>γ</th><th>c / UCS</th><th>φ / RQD</th></tr></thead><tbody>' + lay + '</tbody></table><div>GWT: ' + (has(S.soil.gwt) ? fmt(+S.soil.gwt) + ' m' : 'not given') + ' · Method: ' + (S.soil.method === 'average' ? 'Simplified average' : 'Layer-by-layer') + '</div>'
+    + '<h2>5. Single pile capacity</h2><table><thead><tr><th>#</th><th>Layer</th><th>Depth (m)</th><th>As (m²)</th><th>σ′v,mid (kPa)</th><th>Qs coh (kN)</th><th>Qs fric (kN)</th><th>Qs (kN)</th></tr></thead><tbody>' + rows + '</tbody></table>'
+    + '<table><tbody>' + tr(['End bearing Qb', fmt(c.Qb) + ' kN', 'Shaft friction Qs', fmt(c.Qs) + ' kN']) + tr(['Ultimate Qu = Qb + Qs', '<b>' + fmt(c.Qu) + ' kN</b>', 'Safe Qsafe = Qu/FOS', '<b>' + fmt(c.Qu/g.FOS) + ' kN</b>']) + (c.Qneg > 0 ? tr(['Negative skin friction', fmt(c.Qneg) + ' kN', 'Qnet', fmt(c.Qnet) + ' kN']) : '') + '</tbody></table>'
+    + '<h2>6. Group capacity &amp; efficiency</h2><table><tbody>' + tr(['Individual failure Qug,i', fmt(g.Qug_i) + ' kN', 'Block failure Qug,b', fmt(g.Qug_b) + ' kN']) + tr(['Block Bx × By / Ab / Pb', fmt(g.Bx, 3) + ' × ' + fmt(g.By, 3) + ' m / ' + fmt(g.Ab, 3) + ' m² / ' + fmt(g.Pb, 3) + ' m', 'Governing Qug', '<b>' + fmt(g.Qug) + ' kN (' + esc(g.gov) + ')</b>']) + tr(['Safe group capacity', '<b>' + fmt(g.Qgroup_safe) + ' kN</b>', 'η actual', fmt(g.eta.actual*100) + ' %']) + tr(['η Converse–Labarre', fmt(g.eta.cl*100) + ' %', 'η Los Angeles / Feld', fmt(g.eta.la*100) + ' % / ' + fmt(g.eta.feld*100) + ' %']) + '</tbody></table>'
+    + '<div style="color:#111;display:flex;gap:10px"><div style="flex:3">' + soilProfileSVG(S, R) + '</div><div style="flex:2">' + groupSVG(g.coords, num(p.D), {heat:true, block:true, shape:p.shape, w:380, h:300}) + '</div></div>'
+    + '<h2>7. Calculation audit</h2><table><thead><tr><th>Item</th><th>Formula</th><th>Substitution</th><th>Result</th></tr></thead><tbody>' + R.audit.map(r => '<tr><td>' + esc(r.sec + ': ' + r.item) + '</td><td style="font-family:monospace;font-size:9px">' + esc(r.formula) + '</td><td style="font-family:monospace;font-size:9px">' + esc(r.sub) + '</td><td class="n">' + esc(r.res + ' ' + r.unit) + '</td></tr>').join('') + '</tbody></table>'
+    + '<div class="disc">⚠ ' + DISCLAIMER + '</div>';
+}
+
+/* ----------------------------- EXPORTS ----------------------------- */
+function needResults(){ if (!RES){ toast('Run Calculate first.', 'warn'); return false; } return true; }
+async function exportPDF(){
+  if (!needResults()) return;
+  if (!window.html2canvas || !window.jspdf){ toast('PDF libraries are not loaded (connect to the internet once).', 'err'); return; }
+  toast('Building PDF…');
+  const host = document.createElement('div'); host.id = 'pdfHost';
+  host.style.cssText = 'position:fixed;left:-10000px;top:0;width:820px;background:#fff;color:#111;padding:10px';
+  host.innerHTML = '<div class="reportbox" style="border:0">' + buildReportBody(state, RES) + '</div>';
+  document.body.appendChild(host);
+  try {
+    const canvas = await html2canvas(host, {scale:2, backgroundColor:'#ffffff', windowWidth:840, onclone: d => { const h = d.getElementById('pdfHost'); h.style.position = 'static'; h.style.left = '0'; }});
+    const {jsPDF} = window.jspdf, pdf = new jsPDF('p', 'pt', 'a4'), pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
+    const pageHpx = Math.floor(canvas.width*ph/pw);
+    for (let y = 0, first = true; y < canvas.height; y += pageHpx){
+      const part = document.createElement('canvas'); part.width = canvas.width; part.height = Math.min(pageHpx, canvas.height - y);
+      part.getContext('2d').drawImage(canvas, 0, y, canvas.width, part.height, 0, 0, canvas.width, part.height);
+      if (!first) pdf.addPage(); first = false;
+      pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pw, part.height*pw/canvas.width);
+    }
+    const okPdf = await download((state.project.name || 'report').replace(/\W+/g, '_') + '_PileLog_report.pdf', pdf.output('blob')); if (okPdf) toast('PDF exported.', 'ok');
+  } catch(e){ console.error(e); toast('PDF export failed: ' + e.message, 'err'); }
+  host.remove();
+}
+function exportXLSX(){
+  if (!needResults()) return;
+  if (!window.XLSX){ toast('Excel library not loaded (connect to the internet once).', 'err'); return; }
+  const S = state, R = RES, c = R.cap, g = R.grp, p = S.pile, pr = S.project, wb = XLSX.utils.book_new();
+  const add = (n, aoa, w) => { const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = (w || []).map(x => ({wch:x})); XLSX.utils.book_append_sheet(wb, ws, n); };
+  add('Inputs', [['PILE·LOG v2 — Inputs'], [], ['Project', pr.name], ['Borehole ID', pr.boreholeId], ['Location', pr.location], ['Ground level (m)', num(pr.gl)], ['Client', pr.client], ['Date of investigation', pr.date], ['Design code', (CODES.find(x => x.v === pr.code) || {}).l || pr.code], ['Engineer', pr.engineer], [],
+    ['Pile shape', p.shape], ['Pile type', p.type], ['Material', p.material], ['D / width (m)', num(p.D)], ['L (m)', num(p.L)], ['Concrete fck (MPa)', num(p.fck)], ['Ap (m²)', c.pp.Ap], ['Ps (m)', c.pp.Ps], [],
+    ['GWT depth (m)', has(S.soil.gwt) ? +S.soil.gwt : 'n/a'], ['Soil method', S.soil.method], [],
+    ['Group arrangement', S.group.arr], ['n piles', g.n], ['n1 × n2', g.dims.n1 + ' × ' + g.dims.n2], ['Spacing s (m)', num(S.group.s)], ['s/D', num(S.group.s)/num(p.D)], ['FOS', num(S.group.fos)], ['Nc', num(S.group.nc)], ['Efficiency method', EFF_INFO[S.group.effMethod].name], ['Failure mode check', S.group.failMode], ['Applied load P (kN)', R.P === null ? 'not given' : R.P], ['Lateral load H (kN)', num(S.group.H)]], [26, 44]);
+  add('Soil Layers', [['#', 'Description', 'From (m)', 'To (m)', 'Thickness (m)', 'Soil type', 'SPT-N', 'γ (kN/m³)', 'cu / c (kPa)', 'φ (°)', 'α', 'K', 'δ (°)', 'cp (kPa)', 'UCS (MPa)', 'RQD (%)', 'Downdrag', 'Remarks']]
+    .concat(S.soil.layers.map((l, i) => [i+1, l.desc, l.from, l.to, l.thk, SOIL_BY_ID[l.type] ? SOIL_BY_ID[l.type].label : l.type, l.n ?? '', l.gamma ?? '', l.cu ?? '', l.phi ?? '', l.alpha ?? '', l.K ?? '', l.delta ?? '', l.cp ?? '', l.ucs ?? '', l.rqd ?? '', l.downdrag ? 'yes' : '', l.remarks])), [4, 28, 9, 9, 12, 30, 8, 10, 12, 8, 8, 8, 8, 10, 10, 8, 10, 24]);
+  add('Single Pile', [['Layer', 'Soil', 'From (m)', 'To (m)', 'As (m²)', 'α', 'K', 'δ (°)', 'σ′v,mid (kPa)', 'Qs cohesive (kN)', 'Qs frictional (kN)', 'Qs (kN)', 'Downdrag']]
+    .concat(c.rows.map((r, i) => [i+1, r.ly.desc || r.ly.type, r.z1, r.z2, r.As, r.alpha ?? '', r.K ?? '', r.delta ?? '', r.sv ?? '', r.coh, r.gran, r.downdrag ? -r.Qs : r.Qs, r.downdrag ? 'yes' : '']))
+    .concat([[], ['End bearing Qb (kN)', c.Qb], ['Shaft friction Qs (kN)', c.Qs], ['Ultimate Qu (kN)', c.Qu], ['FOS', g.FOS], ['Safe Qsafe (kN)', c.Qu/g.FOS], ['Negative skin friction (kN)', c.Qneg], ['Qnet (kN)', c.Qnet]]), [16, 28, 9, 9, 10, 8, 8, 8, 14, 16, 16, 12, 10]);
+  add('Group Results', [['Quantity', 'Value', 'Unit'], ['Number of piles n', g.n, ''], ['Individual failure Qug,i', g.Qug_i, 'kN'], ['Block Bx', g.Bx, 'm'], ['Block By', g.By, 'm'], ['Block area Ab', g.Ab, 'm²'], ['Block perimeter Pb', g.Pb, 'm'], ['Block failure Qug,b', g.Qug_b, 'kN'], ['Governing mode', g.gov, ''], ['Governing Qug', g.Qug, 'kN'], ['Safe group capacity', g.Qgroup_safe, 'kN'],
+    ['η Converse–Labarre (%)', g.eta.cl*100, '%'], ['η Los Angeles (%)', g.eta.la*100, '%'], ["η Feld (%)", g.eta.feld*100, '%'], ['η actual (%)', g.eta.actual*100, '%'], ['Applied load incl. downdrag', R.Peff === null ? 'n/a' : R.Peff, 'kN'], ['Design status', R.status === 'REVIEW' ? 'REVIEW REQUIRED' : R.status, ''], [], ['Disclaimer', DISCLAIMER]], [34, 22, 8]);
+  add('Calculation Audit', [['Section', 'Item', 'Formula', 'Substitution', 'Result', 'Unit']].concat(R.audit.map(r => [r.sec, r.item, r.formula, r.sub, r.res, r.unit])), [12, 40, 48, 70, 16, 8]);
+  const xl = XLSX.write(wb, {bookType:'xlsx', type:'array'}); download((pr.name || 'project').replace(/\W+/g, '_') + '_PileLog.xlsx', new Blob([xl], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})).then(ok => { if (ok) toast('Excel workbook exported.', 'ok'); });
+}
+function printReport(){
+  if (!needResults()) return;
+  $('#printArea').innerHTML = '<div class="reportbox">' + buildReportBody(state, RES) + '</div>';
+  setTimeout(() => window.print(), 80);
+}
+function doExport(kind){
+  $('#exportMenu').classList.add('hidden');
+  if (kind === 'pdf') exportPDF(); else if (kind === 'xlsx') exportXLSX(); else if (kind === 'print') printReport();
+  else if (kind === 'csv'){ download((state.project.name || 'soil').replace(/\W+/g, '_') + '_soil_layers.csv', layersToCSV(), 'text/csv').then(ok => { if (ok) toast('Soil layers CSV exported.', 'ok'); }); }
+  else if (kind === 'json') exportJSON(); else if (kind === 'jsonin') $('#fileJson').click();
+}
+
+/* ----------------------------- HELP ----------------------------- */
+function helpModal(){
+  openModal('<h2>Help — PILE·LOG v2</h2>'
+  + '<p><b>Workflow:</b> ① Project → ② Pile → ③ Soil → ④ Group → ⑤ Results. <i>Next</i> unlocks when the step is valid; <i>Calculate</i> unlocks when Steps 1–4 are valid.</p>'
+  + '<h3>Soil layers</h3><p>Up to ' + MAX_LAYERS + ' layers, 26 soil types. Depths are below GL; each layer starts where the previous ends. <b>⚡ From SPT-N</b> fills cu = 10·N (cohesive) or φ = 27 + 0.3·N, K (1.0 bored / 1.5 driven), δ = φ (cohesionless); all values stay editable and the correlation is shown beside each value.</p>'
+  + '<h3>CSV import</h3><p>Header (exact names, any column order; From_Depth_m, To_Depth_m and Soil_Type are required):</p><pre>' + esc(CSV_HEAD.join(',')) + '</pre><p>Example rows:</p><pre>' + esc(csvTemplate()) + '</pre><p>Soil_Type must match a name from the soil-type list (e.g. <i>Stiff Clay (N = 8–15)</i> or just <i>Stiff Clay</i>). The first layer starts at 0, and each From_Depth equals the previous To_Depth. If any row has a problem, nothing is imported and every problem is listed with its row number. Use <b>⬇ CSV template</b> to get a ready-made file.</p>'
+  + '<h3>Save, load, export, print</h3><ul><li><b>Autosave:</b> every 10 s to this browser; restored when you reopen the app.</li><li><b>💾 Save / Ctrl+S:</b> stores a named draft; <b>📂 Drafts</b> lets you open, rename or delete drafts.</li><li><b>Export ▾:</b> PDF report, Excel workbook (Inputs, Soil Layers, Single Pile, Group Results, Calculation Audit), soil-layer CSV, project JSON (export / import), print.</li><li><b>Print:</b> Results → Report tab → Print (or Export ▾ → Print report).</li></ul>'
+  + '<h3>Keyboard</h3><ul><li><b>Tab</b> moves between fields · <b>Enter</b> inside a soil-layer card adds a new layer · <b>Ctrl+S</b> saves a draft · <b>Esc</b> closes dialogs.</li></ul>'
+  + '<div class="disclaimer">' + DISCLAIMER + '</div><div class="toolbar"><button class="btn btn-pri" onclick="closeModal()">Close</button></div>');
+}
+
+/* ----------------------------- THEME / EVENTS / INIT ----------------------------- */
+function setTheme(t){
+  document.documentElement.setAttribute('data-theme', t);
+  $('#btnTheme').textContent = t === 'dark' ? '☀ Light' : '🌙 Dark';
+  try { localStorage.setItem(LS_TH, t); } catch(e){}
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#131a2e' : '#1e40af';
+  if (state.step === 5 && RES) showResTab(resTab);
+}
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('button, [data-act], [data-go], [data-exp], [data-dact], [data-rt]'); if (!t) { if (!ev.target.closest('#exportMenu, #btnExport')) $('#exportMenu').classList.add('hidden'); return; }
+  if (t.dataset.go){ goStep(+t.dataset.go); return; }
+  if (t.dataset.exp){ doExport(t.dataset.exp); return; }
+  if (t.dataset.dact){ draftAction(t.dataset.dact, t.dataset.id); return; }
+  if (t.dataset.rt){ showResTab(t.dataset.rt); return; }
+  const a = t.dataset.act; if (!a) return;
+  const i = +t.dataset.i;
+  if (a === 'add') addLayer(); else if (['dup', 'del', 'up', 'down', 'spt'].includes(a)) layerAction(a, i);
+  else if (a === 'defaults') useDefaults(); else if (a === 'clear') clearLayers(); else if (a === 'fit') fitLast();
+  else if (a === 'csvin') $('#fileCsv').click(); else if (a === 'csvtpl') download('soil_layers_template.csv', csvTemplate(), 'text/csv');
+  else if (a === 'regen'){ regenCoords(); render(); toast('Layout regenerated.'); scheduleSave(); }
+  else if (a === 'example') loadExample(); else if (a === 'newproj') newProject();
+});
+$('#btnBack').addEventListener('click', () => goStep(state.step - 1));
+$('#btnNext').addEventListener('click', () => { if (stepOk(state.step)) goStep(state.step + 1); });
+$('#btnCalc').addEventListener('click', doCalculate);
+$('#btnSave').addEventListener('click', saveDraft);
+$('#btnDrafts').addEventListener('click', draftsModal);
+$('#btnHelp').addEventListener('click', helpModal);
+$('#btnExport').addEventListener('click', e => { e.stopPropagation(); $('#exportMenu').classList.toggle('hidden'); });
+$('#btnTheme').addEventListener('click', () => setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+$('#fileJson').addEventListener('change', e => { const f = e.target.files[0]; if (f) f.text().then(importJSON); e.target.value = ''; });
+$('#fileCsv').addEventListener('change', e => { const f = e.target.files[0]; if (f) f.text().then(importCSV); e.target.value = ''; });
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's'){ e.preventDefault(); saveDraft(); return; }
+  if (e.key === 'Escape'){ closeModal(); $('#exportMenu').classList.add('hidden'); return; }
+  if (e.key === 'Enter' && state.step === 3 && e.target.closest && e.target.closest('.lcard') && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox'){ e.preventDefault(); addLayer(); }
+});
+window.addEventListener('beforeunload', saveCurrent);
+setInterval(saveCurrent, 10000);
+
+(function init(){
+  let th = 'light'; try { th = localStorage.getItem(LS_TH) || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch(e){}
+  if (loadCurrent()){
+    VAL = validate(state);
+    if (state.step === 5){ if ([1,2,3,4].every(k => VAL.ok[k])) { try { RES = computeAll(state); } catch(e){ state.step = 4; } } else state.step = 1; }
+  }
+  setTheme(th);
+  render();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(() => {});
+})();
+</script>
+</body></html>
